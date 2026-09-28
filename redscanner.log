@@ -3155,3 +3155,144 @@
 2026-08-31 17:33:02,046 [INFO] redscanner: ============================================================
 2026-08-31 17:33:02,046 [INFO] redscanner: Scan completed successfully — resume.cfg cleared
 2026-08-31 17:50:50,365 [ERROR] redscanner: Unknown profile 'full192.142.44.53'. Use --list-profiles.
+2026-09-01 15:53:03,148 [INFO] redscanner: RedScanner v0.4.0 — scan 20260901_155303 against moonblank.com
+2026-09-01 15:53:03,148 [INFO] redscanner: Engagement plan: Red team engagement plan
+2026-09-01 15:53:03,148 [INFO] redscanner: Frameworks: MITRE ATT&CK (Enterprise + Cloud + Recon); PTES — Penetration Testing Execution Standard; OWASP Web Security Testing Guide (WSTG); NIST SP 800-115 — Technical Guide for Security Testing
+2026-09-01 15:53:03,148 [INFO] redscanner: Modules (ordered): recon, wayback, naabu, nuclei, xss, sqli, api_leak, header_check, http_methods, cors, tls, dirbust, cdn_bypass, nikto
+2026-09-01 15:53:03,148 [INFO] redscanner: Output: output/moonblank.com/20260901_155303
+2026-09-01 15:53:03,151 [INFO] redscanner: External tools on PATH: subfinder, httpx, assetfinder, xcrawl3r, waybackurls, gau, naabu, nuclei, dalfox, sqlmap, nikto, gobuster, ffuf, testssl.sh
+2026-09-01 15:53:03,151 [INFO] redscanner: ============================================================
+2026-09-01 15:53:03,151 [INFO] redscanner: PHASE: Reconnaissance (subfinder, assetfinder, httpx, xcrawl3r)
+2026-09-01 15:53:03,151 [INFO] redscanner: ============================================================
+2026-09-01 15:53:03,151 [INFO] redscanner.runner: Running: subfinder -d moonblank.com -silent -all
+2026-09-01 15:53:07,338 [INFO] redscanner: subfinder found 3 subdomains
+2026-09-01 15:53:07,339 [INFO] redscanner.runner: Running: assetfinder moonblank.com
+2026-09-01 15:53:08,551 [INFO] redscanner: assetfinder added 3 hostnames
+2026-09-01 15:53:08,553 [INFO] redscanner.runner: Running: httpx -l /tmp/tmp2eaovz8y.txt -json -status-code -title -tech-detect -silent
+2026-09-01 15:53:08,847 [INFO] redscanner: Discovered 0 HTTP assets
+2026-09-01 15:53:08,848 [INFO] redscanner: ============================================================
+2026-09-01 15:53:08,848 [INFO] redscanner: PHASE: Historical URLs (waybackurls, gau)
+2026-09-01 15:53:08,848 [INFO] redscanner: ============================================================
+2026-09-01 15:53:08,849 [INFO] redscanner.runner: Running: waybackurls
+2026-09-01 15:53:09,152 [INFO] redscanner.runner: Running: gau m.moonblank.com
+2026-09-01 15:54:12,943 [INFO] redscanner.runner: Running: waybackurls
+2026-09-01 15:54:13,055 [INFO] redscanner.runner: Running: gau moonblank.com
+2026-09-01 15:55:06,415 [INFO] redscanner.runner: Running: waybackurls
+2026-09-01 15:55:06,715 [INFO] redscanner.runner: Running: gau storage.moonblank.com
+2026-09-01 15:55:37,280 [INFO] redscanner.runner: Running: waybackurls
+2026-09-01 15:55:37,594 [INFO] redscanner.runner: Running: gau www.moonblank.com
+2026-09-01 15:56:10,020 [INFO] redscanner: Wayback/gau collected 0 URLs (cap 500)
+2026-09-01 15:56:10,020 [INFO] redscanner: Collected 0 historical URLs for downstream scanners
+2026-09-01 15:56:10,021 [INFO] redscanner: ============================================================
+2026-09-01 15:56:10,021 [INFO] redscanner: PHASE: Port scan (naabu)
+2026-09-01 15:56:10,021 [INFO] redscanner: ============================================================
+2026-09-01 15:56:10,022 [INFO] redscanner.runner: Running: naabu -l output/moonblank.com/20260901_155303/recon/naabu_hosts.txt -silent -top-ports 1000 -rate 500
+2026-09-01 15:56:54,722 [INFO] redscanner: naabu reported 18 open ports (info findings)
+2026-09-01 15:56:54,732 [INFO] redscanner: ============================================================
+2026-09-01 15:56:54,732 [INFO] redscanner: PHASE: Nuclei
+2026-09-01 15:56:54,732 [INFO] redscanner: ============================================================
+2026-09-01 15:56:54,733 [INFO] redscanner: Nuclei template exclude tags: dos,fuzz
+2026-09-01 15:56:54,733 [INFO] redscanner.runner: Running: nuclei -l /tmp/tmp9rcp28zp.txt -json -silent -severity critical,high,medium,low -rate-limit 50 -c 10 -etags dos,fuzz
+2026-09-01 15:56:55,038 [INFO] redscanner: Nuclei reported 0 findings
+2026-09-01 15:56:55,039 [INFO] redscanner: ============================================================
+2026-09-01 15:56:55,039 [INFO] redscanner: PHASE: XSS (dalfox)
+2026-09-01 15:56:55,039 [INFO] redscanner: ============================================================
+2026-09-01 15:56:55,040 [INFO] redscanner.runner: Running: dalfox url https://moonblank.com --format json --silence --timeout 30 --worker 10
+2026-09-01 15:56:55,827 [INFO] redscanner: Dalfox reported 0 findings
+2026-09-01 15:56:55,828 [INFO] redscanner: ============================================================
+2026-09-01 15:56:55,828 [INFO] redscanner: PHASE: SQLi (sqlmap)
+2026-09-01 15:56:55,828 [INFO] redscanner: ============================================================
+2026-09-01 15:56:55,829 [INFO] redscanner.runner: Running: sqlmap -u https://moonblank.com --batch --smart --level 2 --risk 1 --output-dir output/moonblank.com/20260901_155303/sqlmap --forms --crawl=2
+2026-09-01 15:56:58,228 [INFO] redscanner: SQLmap reported 0 findings
+2026-09-01 15:56:58,228 [INFO] redscanner: ============================================================
+2026-09-01 15:56:58,228 [INFO] redscanner: PHASE: API / secret patterns in JS
+2026-09-01 15:56:58,229 [INFO] redscanner: ============================================================
+2026-09-01 15:56:58,229 [INFO] redscanner.runner: Running: xcrawl3r -u https://moonblank.com
+2026-09-01 15:56:58,969 [INFO] redscanner: API leak scan reported 0 findings
+2026-09-01 15:56:58,970 [INFO] redscanner: ============================================================
+2026-09-01 15:56:58,970 [INFO] redscanner: PHASE: HTTP Security Headers (curl HEAD)
+2026-09-01 15:56:58,970 [INFO] redscanner: ============================================================
+2026-09-01 15:56:58,970 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 10 -A Mozilla/5.0 https://moonblank.com
+2026-09-01 15:56:59,068 [INFO] redscanner: Header scanner reported 3 findings
+2026-09-01 15:56:59,082 [INFO] redscanner: ============================================================
+2026-09-01 15:56:59,083 [INFO] redscanner: PHASE: HTTP method audit (WSTG-CONF-06)
+2026-09-01 15:56:59,083 [INFO] redscanner: ============================================================
+2026-09-01 15:56:59,083 [INFO] redscanner.runner: Running: curl -s -i -X OPTIONS -L --max-time 30 -A Mozilla/5.0 https://moonblank.com
+2026-09-01 15:56:59,167 [WARNING] redscanner: http_methods: OPTIONS request failed for https://moonblank.com
+2026-09-01 15:56:59,167 [INFO] redscanner.runner: Running: curl -s -i -X TRACE -L --max-time 30 -A Mozilla/5.0 https://moonblank.com
+2026-09-01 15:56:59,238 [INFO] redscanner: HTTP methods scanner reported 0 findings
+2026-09-01 15:56:59,239 [INFO] redscanner: ============================================================
+2026-09-01 15:56:59,239 [INFO] redscanner: PHASE: CORS misconfiguration (WSTG-CLIENT-07)
+2026-09-01 15:56:59,239 [INFO] redscanner: ============================================================
+2026-09-01 15:56:59,240 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 -A Mozilla/5.0 https://moonblank.com
+2026-09-01 15:56:59,321 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 -A Mozilla/5.0 -H Origin: https://evil.example.com https://moonblank.com
+2026-09-01 15:56:59,437 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 -A Mozilla/5.0 -H Origin: null https://moonblank.com
+2026-09-01 15:56:59,531 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 -A Mozilla/5.0 -H Origin: https://attacker-moonblank.com https://moonblank.com
+2026-09-01 15:56:59,630 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 -A Mozilla/5.0 -H Origin: https://evil.moonblank.com https://moonblank.com
+2026-09-01 15:56:59,723 [INFO] redscanner: CORS scanner reported 0 findings
+2026-09-01 15:56:59,724 [INFO] redscanner: ============================================================
+2026-09-01 15:56:59,725 [INFO] redscanner: PHASE: TLS/SSL assessment (WSTG-CRYP-01)
+2026-09-01 15:56:59,725 [INFO] redscanner: ============================================================
+2026-09-01 15:56:59,725 [INFO] redscanner: TLS scanner: using testssl.sh
+2026-09-01 15:56:59,726 [INFO] redscanner.runner: Running: testssl.sh --jsonfile /tmp/tmpd6oj6h9_.json --severity LOW --quiet --color 0 --warnings off moonblank.com:443
+2026-09-01 15:59:59,729 [ERROR] redscanner.runner: Tool timed out after 180s: testssl.sh
+2026-09-01 15:59:59,734 [WARNING] redscanner: testssl.sh: JSON parse error for moonblank.com:443: Expecting ',' delimiter: line 238 column 1 (char 10371)
+2026-09-01 15:59:59,735 [INFO] redscanner.runner: Running: openssl s_client -connect moonblank.com:443 -servername moonblank.com -tls1 -brief
+2026-09-01 15:59:59,801 [INFO] redscanner.runner: Running: openssl s_client -connect moonblank.com:443 -servername moonblank.com -tls1_1 -brief
+2026-09-01 15:59:59,869 [INFO] redscanner.runner: Running: openssl s_client -connect moonblank.com:443 -servername moonblank.com -brief
+2026-09-01 15:59:59,956 [INFO] redscanner.runner: Running: openssl s_client -connect moonblank.com:443 -servername moonblank.com -tls1_3 -brief
+2026-09-01 16:00:00,029 [INFO] redscanner: TLS scanner reported 1 findings
+2026-09-01 16:00:00,037 [INFO] redscanner: ============================================================
+2026-09-01 16:00:00,037 [INFO] redscanner: PHASE: Directory / file brute-force (WSTG-CONF-05)
+2026-09-01 16:00:00,038 [INFO] redscanner: ============================================================
+2026-09-01 16:00:00,038 [INFO] redscanner: dirbust: built-in probe of 85 high-value paths (concurrent)
+2026-09-01 16:00:01,007 [INFO] redscanner: dirbust: wordlist has 4752 lines — skipping -x extensions (use a smaller list to enable them)
+2026-09-01 16:00:01,008 [INFO] redscanner: dirbust: gobuster wordlist=/home/red/assets/wordlists/common.txt extensions=(none) timeout=150s
+2026-09-01 16:00:01,020 [INFO] redscanner: dirbust: detected gobuster v2-style CLI — using -m dir
+2026-09-01 16:00:01,020 [INFO] redscanner.runner: Running: gobuster -m dir -u https://moonblank.com -w /home/red/assets/wordlists/common.txt -q -np -t 10 -to 10s -s 200,204,301,302,307,401,403 -a Mozilla/5.0
+2026-09-01 16:00:01,282 [INFO] redscanner: Dirbust scanner reported 20 findings
+2026-09-01 16:00:01,285 [INFO] redscanner: ============================================================
+2026-09-01 16:00:01,285 [INFO] redscanner: PHASE: CDN/WAF bypass tests
+2026-09-01 16:00:01,285 [INFO] redscanner: ============================================================
+2026-09-01 16:00:01,286 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 https://moonblank.com
+2026-09-01 16:00:01,364 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H Host: moonblank.com https://38.60.218.193/
+2026-09-01 16:00:01,417 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H X-Forwarded-For: 127.0.0.1 https://moonblank.com
+2026-09-01 16:00:01,519 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H X-Real-IP: 127.0.0.1 https://moonblank.com
+2026-09-01 16:00:01,629 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H X-Originating-IP: 127.0.0.1 https://moonblank.com
+2026-09-01 16:00:01,732 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H True-Client-IP: 127.0.0.1 https://moonblank.com
+2026-09-01 16:00:01,807 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H X-Client-IP: 127.0.0.1 https://moonblank.com
+2026-09-01 16:00:01,874 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H CF-Connecting-IP: 127.0.0.1 https://moonblank.com
+2026-09-01 16:00:01,948 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H Fastly-Client-Ip: 127.0.0.1 https://moonblank.com
+2026-09-01 16:00:02,005 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H X-Cluster-Client-IP: 127.0.0.1 https://moonblank.com
+2026-09-01 16:00:02,087 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H X-Forwarded-For: 0.0.0.0 https://moonblank.com
+2026-09-01 16:00:02,178 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H X-Forwarded-For: ::1 https://moonblank.com
+2026-09-01 16:00:02,263 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H Host: evil-canary-host.example.com https://moonblank.com
+2026-09-01 16:00:02,341 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 https://moonblank.com
+2026-09-01 16:00:02,407 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 https://moonblank.com
+2026-09-01 16:00:02,524 [INFO] redscanner: CDN bypass scanner reported 1 findings
+2026-09-01 16:00:02,527 [INFO] redscanner: ============================================================
+2026-09-01 16:00:02,527 [INFO] redscanner: PHASE: Nikto
+2026-09-01 16:00:02,527 [INFO] redscanner: ============================================================
+2026-09-01 16:00:02,528 [INFO] redscanner.runner: Running: nikto -h https://moonblank.com -maxtime 120s -useragent Mozilla/5.0
+2026-09-01 16:00:02,659 [INFO] redscanner: nikto pass complete (1 hosts), parsed 0 lines
+2026-09-01 16:00:02,660 [INFO] redscanner: Nikto parsed 0 notable lines
+2026-09-01 16:00:02,661 [INFO] redscanner: ============================================================
+2026-09-01 16:00:02,661 [INFO] redscanner: Generating Reports
+2026-09-01 16:00:02,661 [INFO] redscanner: ============================================================
+2026-09-01 16:00:02,665 [INFO] redscanner.report: JSON report: output/moonblank.com/20260901_155303/report.json
+2026-09-01 16:00:02,666 [INFO] redscanner.report: Surface JSON: output/moonblank.com/20260901_155303/surface.json
+2026-09-01 16:00:02,669 [INFO] redscanner.report: Markdown report: output/moonblank.com/20260901_155303/report.md
+2026-09-01 16:00:02,672 [INFO] redscanner.report: HTML report: output/moonblank.com/20260901_155303/report.html
+2026-09-01 16:00:02,674 [INFO] redscanner.report: SARIF report: output/moonblank.com/20260901_155303/report.sarif
+2026-09-01 16:00:02,674 [INFO] redscanner.report: Reports written to output/moonblank.com/20260901_155303
+2026-09-01 16:00:02,675 [INFO] redscanner: 
+2026-09-01 16:00:02,675 [INFO] redscanner: ============================================================
+2026-09-01 16:00:02,675 [INFO] redscanner: SCAN COMPLETE — 20260901_155303
+2026-09-01 16:00:02,675 [INFO] redscanner: Target: moonblank.com
+2026-09-01 16:00:02,675 [INFO] redscanner: Duration: 419.5s
+2026-09-01 16:00:02,675 [INFO] redscanner: Assets discovered: 0
+2026-09-01 16:00:02,675 [INFO] redscanner: Total findings: 43
+2026-09-01 16:00:02,675 [INFO] redscanner:   Critical: 0  High: 0  Medium: 12  Low: 9  Info: 22
+2026-09-01 16:00:02,675 [INFO] redscanner: Reports saved to: output/moonblank.com/20260901_155303
+2026-09-01 16:00:02,676 [INFO] redscanner: ============================================================
+2026-09-01 16:00:02,676 [INFO] redscanner: Scan completed successfully — resume.cfg cleared
