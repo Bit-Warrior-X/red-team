@@ -1,12 +1,15 @@
 """
-modules/report_generator.py — RedScanner v0.4
-Generates HTML, JSON, Markdown, and SARIF reports from scan results.
+modules/report_generator.py — RedScanner v0.5
+Generates HTML, JSON, Markdown, SARIF, and CSV reports from scan results.
 v0.3: CVSS score column added to HTML vulnerability table.
 v0.4: SARIF 2.1.0 export (report.sarif) for CI/CD code-scanning integration.
       report.json carries verification_status default ("unverified") so it
       lines up with the schema triage.py writes back after manual review.
+v0.5: CWE IDs carried through report.json and SARIF (taxa/tags); flat
+      report.csv export for spreadsheet triage and ticket import.
 """
 
+import csv
 import html
 import json
 import logging
@@ -19,7 +22,7 @@ from core.surface import aggregate_parameters, asset_to_dict
 
 log = logging.getLogger("redscanner.report")
 
-REDSCANNER_VERSION = "0.4.0"
+REDSCANNER_VERSION = "0.5.0"
 
 # SARIF severity levels (SARIF only defines error/warning/note/none) mapped
 # from RedScanner severities, plus the numeric security-severity CI tools rank on.
@@ -102,6 +105,7 @@ class ReportGenerator:
         self._generate_markdown(results, sorted_vulns)
         self._generate_html(results, sorted_vulns)
         self._generate_sarif(results, sorted_vulns)
+        self._generate_csv(results, sorted_vulns)
         log.info(f"Reports written to {self.output_dir}")
 
     def _surface_payload(self, results: ScanResult, vulns: list[Vulnerability]) -> dict:
@@ -147,6 +151,7 @@ class ReportGenerator:
                     "severity":    v.severity,
                     "cvss_score":  v.cvss_score,
                     "cve_id":      v.cve_id,
+                    "cwe_id":      v.cwe_id,
                     "url":         v.url,
                     "parameter":   v.parameter,
                     "payload":     v.payload,
@@ -181,16 +186,32 @@ class ReportGenerator:
         for v in vulns:
             rule_id = v.vuln_type or "finding"
             if rule_id not in rules:
-                rules[rule_id] = {
+                tags = ["security"]
+                if v.tool:
+                    tags.append(v.tool)
+                # v0.5: expose CWE as an external classification (tag +
+                # security taxonomy reference) so code-scanning UIs group by it.
+                if v.cwe_id:
+                    tags.append(v.cwe_id)
+                rule = {
                     "id": rule_id,
                     "name": rule_id.replace("_", " ").title().replace(" ", ""),
                     "shortDescription": {"text": rule_id.replace("_", " ")},
                     "defaultConfiguration": {"level": SARIF_LEVEL.get(v.severity, "warning")},
                     "properties": {
-                        "tags": ["security", v.tool] if v.tool else ["security"],
+                        "tags": tags,
                         "security-severity": SARIF_SECURITY_SEVERITY.get(v.severity, "0.0"),
                     },
                 }
+                if v.cwe_id:
+                    rule["relationships"] = [{
+                        "target": {
+                            "id": v.cwe_id,
+                            "toolComponent": {"name": "CWE"},
+                        },
+                        "kinds": ["superset"],
+                    }]
+                rules[rule_id] = rule
 
             uri = self._rewrite_localhost_to_target(v.url) or v.url or self.config.target
             message_parts = [v.description or v.vuln_type]
@@ -214,6 +235,7 @@ class ReportGenerator:
                     "severity": v.severity,
                     "cvss_score": v.cvss_score,
                     "cve_id": v.cve_id,
+                    "cwe_id": v.cwe_id,
                     "tool": v.tool,
                 },
             })
@@ -237,6 +259,39 @@ class ReportGenerator:
         path = self.output_dir / "report.sarif"
         path.write_text(json.dumps(sarif, indent=2))
         log.info(f"SARIF report: {path}")
+
+    # ── CSV (spreadsheet / ticket import) ─────────────────────
+
+    def _generate_csv(self, results: ScanResult, vulns: list[Vulnerability]):
+        """Flat one-row-per-finding CSV for spreadsheet triage and bulk ticket
+        import. Kept intentionally simple (no nested surface data — that stays
+        in report.json / surface.json)."""
+        path = self.output_dir / "report.csv"
+        fields = [
+            "scan_id", "target", "severity", "cvss_score", "type",
+            "cwe_id", "cve_id", "url", "parameter", "tool",
+            "description", "evidence", "remediation",
+        ]
+        with path.open("w", newline="", encoding="utf-8") as fh:
+            writer = csv.DictWriter(fh, fieldnames=fields, extrasaction="ignore")
+            writer.writeheader()
+            for v in vulns:
+                writer.writerow({
+                    "scan_id":     results.scan_id,
+                    "target":      results.target,
+                    "severity":    v.severity,
+                    "cvss_score":  "" if v.cvss_score is None else f"{v.cvss_score:.1f}",
+                    "type":        v.vuln_type,
+                    "cwe_id":      v.cwe_id or "",
+                    "cve_id":      v.cve_id or "",
+                    "url":         self._rewrite_localhost_to_target(v.url),
+                    "parameter":   v.parameter or "",
+                    "tool":        v.tool,
+                    "description": (v.description or "").replace("\n", " ").strip(),
+                    "evidence":    (v.evidence or "").replace("\n", " ").strip(),
+                    "remediation": (v.remediation or "").replace("\n", " ").strip(),
+                })
+        log.info(f"CSV report: {path}")
 
     # ── Markdown ──────────────────────────────────────────────
 
@@ -363,6 +418,8 @@ class ReportGenerator:
                 lines.append(f"- **Parameter:** {v.parameter}")
             if v.cve_id:
                 lines.append(f"- **CVE:** {v.cve_id}")
+            if v.cwe_id:
+                lines.append(f"- **CWE:** {v.cwe_id}")
             if v.cvss_score is not None:
                 lines.append(f"- **CVSS v3.1:** {v.cvss_score:.1f}")
             lines.append(f"- **Tool:** {v.tool}")

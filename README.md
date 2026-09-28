@@ -1,8 +1,38 @@
-# RedScanner v0.4
+# RedScanner v0.5
 
 Async Python security orchestrator for web application and CDN red team engagements.
 Chains external recon/vuln tools into a single pipeline with structured JSON, HTML,
-Markdown, and SARIF output.
+Markdown, SARIF, and CSV output.
+
+## What's new in v0.5
+
+| Feature | Details |
+|---------|---------|
+| GraphQL audit | OWASP WSTG-APIT-01 — `graphql` module discovers GraphQL endpoints (`/graphql`, `/api/graphql`, …), reports **introspection enabled** (high), an exposed **GraphiQL / Playground** IDE (medium), and a reachable endpoint with introspection off (info). curl-only, no new tool dependency |
+| Subdomain takeover | OWASP WSTG-CONF-10 — `takeover` module fingerprints dangling DNS over discovered subdomains against the *can-i-take-over-xyz* matrix (GitHub Pages, S3, Heroku, Fastly, Shopify, …). Evidence-first: a finding needs the provider's unclaimed-resource page; a matching CNAME (via `dig`/`host`) raises it to high confidence |
+| CWE mapping | Findings now carry a `cwe_id` (e.g. `CWE-200`, `CWE-350`, `CWE-489`), surfaced in `report.json`, `report.csv`, and SARIF (rule `relationships` + tags) so code-scanning UIs group by weakness |
+| CSV export | `report.csv` written alongside the other reports — one flat row per finding for spreadsheet triage and bulk ticket import |
+| New modules in profiles | `takeover` + `graphql` added to `full` / `red-team`; new `api-security` and `takeover-check` profiles (default and `red_plan.json`) |
+
+### GraphQL audit (`graphql`)
+
+```bash
+python main.py --plan assets/red_plan.json --profile api-security
+```
+
+Probes common GraphQL mount points and confirms each is really GraphQL (a
+structured `data`/`errors` response) before testing it. Introspection is
+verified with a live `{__schema{...}}` query, not guessed from the path.
+
+### Subdomain takeover (`takeover`)
+
+```bash
+python main.py --plan assets/red_plan.json --profile takeover-check
+```
+
+Runs over the subdomains recon discovered. Always verify a `subdomain_takeover`
+finding by hand (`dig CNAME <host>`) before reporting — the module is
+deliberately conservative and only fires on a known unclaimed-resource page.
 
 ## What's new in v0.4
 
@@ -90,6 +120,8 @@ main.py
     ├── xss_scanner.py        dalfox
     ├── sqli_scanner.py       sqlmap
     ├── api_leak_scanner.py   endpoint / key leak detection
+    ├── subdomain_takeover_scanner.py dangling DNS / takeover (WSTG-CONF-10) ← v0.5
+    ├── graphql_scanner.py    GraphQL introspection audit (WSTG-APIT-01)   ← v0.5
     ├── header_scanner.py     HTTP security header audit (WSTG-CONF-07)
     ├── http_methods_scanner.py HTTP method audit (WSTG-CONF-06)         ← v0.4
     ├── cors_scanner.py       CORS misconfiguration (WSTG-CLIENT-07)   ← v0.3
@@ -97,7 +129,7 @@ main.py
     ├── dirbust_scanner.py    directory enumeration (WSTG-CONF-05)     ← v0.3
     ├── cdn_bypass_scanner.py CDN/WAF bypass tests                     ← v0.3
     ├── nikto_scanner.py      nikto web server scan
-    └── report_generator.py   HTML + JSON + Markdown + SARIF reports   ← v0.4 SARIF + verification_status
+    └── report_generator.py   HTML + JSON + Markdown + SARIF + CSV      ← v0.5 CSV + CWE, v0.4 SARIF
 
 triage.py     manual finding verification workflow (export/apply)      ← v0.4
 scan_diff.py  compare two report.json runs for regressions
@@ -106,8 +138,8 @@ scan_diff.py  compare two report.json runs for regressions
 ## Module execution order
 
 ```
-recon → wayback → naabu → nuclei → xss → sqli → api_leak →
-header_check → http_methods → cors → tls → dirbust → cdn_bypass → nikto
+recon → wayback → naabu → takeover → nuclei → xss → sqli → api_leak →
+graphql → header_check → http_methods → cors → tls → dirbust → cdn_bypass → nikto
 ```
 
 After each module completes, `resume.cfg` is updated. On `--resume`, completed

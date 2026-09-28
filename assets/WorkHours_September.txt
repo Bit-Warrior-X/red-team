@@ -1,0 +1,118 @@
+Day1.
+RedScanner v0.5 — GraphQL scanner (WSTG-APIT-01)
+More of the targets are GraphQL APIs now and we had nothing for them. Wrote modules/graphql_scanner.py: probe the usual mount points (/graphql, /api/graphql, /v1/graphql, /graphiql, /query, …), and before testing anything actually confirm the thing speaks GraphQL by POSTing {__typename} and checking for a structured data/errors body. That keeps a plain 404 page from looking like an endpoint. curl only, nothing to install.
+
+Result:
+- Endpoint confirmation works — a normal HTML 404 is not treated as GraphQL.
+- Findings come out as normal Vulnerability objects.
+
+Analytics:
+- Path-based detection alone is junk; half the /query and /playground paths on real hosts are unrelated. The __typename probe is what makes it reliable.
+
+
+Day2.
+RedScanner v0.5 — GraphQL introspection + IDE checks
+Built the actual checks on top of the endpoint probe. Introspection is verified with a live {__schema{queryType,types}} query and checking data.__schema came back — not guessed from the path. Also GET the endpoint and look for a hosted IDE (GraphiQL / Playground / Apollo sandbox) in the HTML. Introspection on = high (CWE-200), IDE exposed = medium (CWE-489), reachable-but-introspection-off = info.
+
+Result:
+- Tested against a local server with introspection on and a GraphiQL page: both the high and the medium fired.
+- Only reports one live endpoint per host so /graphql and /graphql/ don't double up.
+
+Analytics:
+- Introspection is the one that matters — it hands over the whole schema. Wanted that verified by a real query, not the Allow-header mistake we made with TRACE back in August.
+
+
+Day3.
+RedScanner v0.5 — subdomain takeover scanner (WSTG-CONF-10)
+We enumerate subdomains in recon but never checked any of them for dangling DNS. Wrote modules/subdomain_takeover_scanner.py: for each recon domain, fetch it and match the body against a fingerprint table (GitHub Pages, S3, Heroku, Fastly, Shopify, Zendesk, Surge, Bitbucket, Ghost, Pantheon, Tumblr, Unbounce, Cargo, WordPress) from the can-i-take-over-xyz matrix.
+
+Result:
+- Fires on the provider's "no such bucket / site isn't here" page, not just on a 404.
+- Hostname normalization strips scheme/path/port down to a bare host.
+
+Analytics:
+- The whole risk is a live-looking DNS name serving a provider's unclaimed page. The body signature is the honest signal.
+
+
+Day4.
+RedScanner v0.5 — takeover confidence from CNAME
+A body signature on its own can be a coincidence, so I added a CNAME lookup (dig, then host as fallback) and use it to grade confidence. Marker + a CNAME that points at the same provider = high. Marker only, no confirming CNAME = medium. dig/host are optional — if neither is on PATH we just fall back to medium instead of crashing.
+
+Result:
+- Unit cases pass: high (github.io CNAME + "isn't a GitHub Pages site here"), medium (NoSuchBucket, no CNAME), and no-finding on a live page.
+- run_tool(..., quiet=True) keeps the dig/host attempts out of the log spam.
+
+Analytics:
+- Never claim takeover on a name I can't back with evidence. Medium when it's plausible, high only when the CNAME agrees. The human still does the actual claim step.
+
+
+Day5.
+RedScanner v0.5 — wire both modules into main.py
+Modules existed but weren't in the run order. Imported both, added dispatch branches — takeover after naabu (it runs on self._recon_domains), graphql after api_leak (host roots) — and put them in MODULE_ORDER. Added them to full and red-team, and made two new profiles: api-security (recon, wayback, graphql, api_leak, header_check) and takeover-check (recon, takeover). Updated both the code defaults and red_plan.json since the plan overrides the built-ins.
+
+Result:
+- --list-profiles shows takeover/graphql in full & red-team and the two new profiles.
+- Learned this lesson in August: forgot red_plan.json once and full silently dropped them. Did both this time.
+
+Analytics:
+- takeover on recon domains, graphql on host roots — same target-set split the other modules already follow.
+
+
+Day6.
+RedScanner v0.5 — CWE IDs on findings
+CVSS and CVE were there but no CWE, and the client's tracker groups by CWE. Added cwe_id to the Vulnerability model (defaults None so nothing else changes), set it on the new modules (CWE-200, CWE-350, CWE-489), and threaded it into report.json, the SARIF rule (as a tag plus a relationships entry pointing at a CWE toolComponent), and the markdown CVE/CWE block.
+
+Result:
+- report.json carries cwe_id; SARIF has the CWE tag and relationship.
+- Existing modules just leave it None — no churn on their findings.
+
+Analytics:
+- Cheap to add now, annoying to retrofit later. Existing modules can fill theirs in over time.
+
+
+Day7.
+RedScanner v0.5 — results.db migration for cwe_id
+Adding cwe_id to the model isn't enough — --resume reloads findings from results.db, so the column has to exist there too or resumed findings lose it. Added the column to the schema and a PRAGMA-guarded ALTER TABLE so old databases get upgraded in place. Updated save_vulns/load_vulns and fixed the row index mapping (cwe_id sits before tool now).
+
+Result:
+- Simulated a pre-v0.5 DB with no cwe_id: opening it ALTERs the column in; new findings round-trip cwe_id; old rows load with None.
+- No data loss on the upgrade.
+
+Analytics:
+- Same trap as the assets.tech field that isn't persisted — if it's not in the DB, resume silently drops it. Wanted cwe_id to survive.
+
+
+Day8.
+RedScanner v0.5 — CSV export
+The analysts triage in a spreadsheet and import to tickets, and JSON/SARIF aren't that. report_generator now also writes report.csv: one flat row per finding (scan_id, target, severity, cvss, type, cwe, cve, url, parameter, tool, description, evidence, remediation), newlines flattened, localhost rewritten to the real base URL. Used csv.DictWriter with extrasaction=ignore so it's robust.
+
+Result:
+- Output folder now has report.csv next to html/json/md/sarif.
+- Opened it in a sheet — one finding per row, CWE column populated, no broken quoting.
+
+Analytics:
+- Kept the nested surface data out of CSV on purpose. That stays in report.json; CSV is the handoff, not the archive.
+
+
+Day9.
+RedScanner v0.5 — live smoke + false-positive check
+Ran graphql and takeover against freetodolist.com (the plan target) with a short timeout. No GraphQL endpoint and the host is live, so both correctly reported nothing. That's the important negative case — the point of the endpoint-confirmation gate and the evidence-first takeover logic is that a normal live host produces zero noise.
+
+Result:
+- Both modules run clean end to end, 0 findings, 0 false positives on a real host.
+- No crashes when dig isn't consulted / no endpoint answers.
+
+Analytics:
+- A scanner that cries wolf on every live host is useless to the analysts. Clean on a live target is the result I wanted.
+
+
+Day10.
+RedScanner v0.5.0 — version bump and docs
+Set version to 0.5.0 in main.py and the report generator, refreshed the module order banner. Updated README (new modules, profiles, CSV/CWE, architecture tree) and red_plan.json (description, profiles, September manual phase, GraphQL/takeover/CWE references). py_compile across the changed files and one more report generation to confirm csv/json/sarif all carry CWE.
+
+Result:
+- v0.5.0 docs match the tree.
+- Full profile now runs 16 modules end to end.
+
+Analytics:
+- Main remaining work is manual: confirm/claim any takeover finding and review GraphQL authz once an endpoint turns up. The tooling side is done.

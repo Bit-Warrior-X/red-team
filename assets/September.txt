@@ -1,0 +1,136 @@
+September 2026 Work Progress — Red Team / Security Engineering
+==========================================================
+Engineer : Cliff (Anton) — anton@skycloud.com.tw
+Period   : 2026-09-01 to 2026-09-30
+Project  : RedScanner v0.5.0
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+OVERVIEW
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+September delivers RedScanner v0.5.0: a GraphQL introspection audit,
+subdomain-takeover / dangling-DNS detection, CWE weakness IDs carried
+through every machine-readable report, and a flat CSV export for
+spreadsheet triage and ticket import. Two new profiles wire the modules
+into everyday use.
+
+RedScanner v0.5.0 includes:
+  - modules/graphql_scanner.py (OWASP WSTG-APIT-01)
+  - modules/subdomain_takeover_scanner.py (OWASP WSTG-CONF-10)
+  - CWE IDs on findings (cwe_id) → report.json, report.csv, SARIF
+  - report.csv — one row per finding, spreadsheet/ticket friendly
+  - profiles: api-security, takeover-check; takeover+graphql in full/red-team
+  - results.db migration: cwe_id column added, backward compatible
+  - Version 0.5.0 across main.py and report JSON/HTML/SARIF/CSV
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+GRAPHQL AUDIT (WSTG-APIT-01)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+modules/graphql_scanner.py
+  - Probes common mount points (/graphql, /api/graphql, /v1/graphql,
+    /graphiql, /playground, /query, …)
+  - Confirms an endpoint is really GraphQL (structured data/errors on
+    {__typename}) before testing it — avoids false hits on generic 404s
+  - Introspection verified with a live {__schema{...}} query, not the path:
+      graphql_introspection_enabled  high    (CWE-200)
+      graphql_ide_exposed            medium  (CWE-489, GraphiQL/Playground/Apollo)
+      graphql_endpoint               info    (CWE-200, reachable, introspection off)
+  - curl-only, no new tool dependency
+  - Wired into MODULE_ORDER after api_leak; in full, red-team, api-security
+    profiles and red_plan.json
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SUBDOMAIN TAKEOVER (WSTG-CONF-10)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+modules/subdomain_takeover_scanner.py
+  - Runs over subdomains discovered in recon (self._recon_domains)
+  - Fingerprint table from the can-i-take-over-xyz matrix: GitHub Pages,
+    S3, Heroku, Fastly, Shopify, Zendesk, Surge, Bitbucket, Ghost,
+    Pantheon, Tumblr, Unbounce, Cargo, WordPress
+  - Evidence-first: a finding requires the provider's unclaimed-resource
+    page in the body. A matching CNAME (dig/host) raises confidence:
+      high    — unclaimed marker AND CNAME points at that provider
+      medium  — unclaimed marker only (no confirming CNAME)
+  - dig/host are optional (used for the CNAME); curl does the fetch
+  - vuln_type subdomain_takeover, CWE-350
+  - Wired into MODULE_ORDER after naabu; in full, red-team, takeover-check
+    profiles and red_plan.json
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+CWE MAPPING
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+core/models.py
+  - Vulnerability.cwe_id (optional; defaults to None so existing modules
+    are unaffected)
+
+core/db.py
+  - cwe_id column added to the vulnerabilities table
+  - PRAGMA-guarded ALTER TABLE migrates pre-v0.5 results.db files in place
+  - save_vulns / load_vulns round-trip cwe_id (survives --resume restore)
+
+modules/report_generator.py
+  - report.json: cwe_id on every finding
+  - report.sarif: CWE tag on the rule plus a rule "relationships" entry
+    referencing a CWE toolComponent (code-scanning UIs group by weakness)
+  - report.md: CWE line alongside CVE
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+CSV EXPORT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+modules/report_generator.py → report.csv
+  - One flat row per finding; columns: scan_id, target, severity,
+    cvss_score, type, cwe_id, cve_id, url, parameter, tool, description,
+    evidence, remediation
+  - Newlines flattened; localhost URLs rewritten to the real base URL
+  - Nested attack-surface data intentionally stays in report.json /
+    surface.json — CSV is the triage/ticket handoff, not the full record
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+TESTING
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+- GraphQLScanner against a local server: introspection + GraphiQL IDE
+  both detected; endpoint-confirmation gate exercised
+- TakeoverScanner unit cases: high (marker + matching CNAME), medium
+  (marker only), and no-finding (live site) — plus hostname normalization
+- report_generator: report.csv has cwe_id column and values; cwe_id
+  present in report.json; CWE tag + relationship present in report.sarif
+- results.db migration: pre-v0.5 DB (no cwe_id) auto-ALTERed; new findings
+  round-trip cwe_id; old rows load with cwe_id = None
+- Live smoke (freetodolist.com): graphql + takeover run clean, 0 false
+  positives on a live host
+- py_compile on main.py, db.py, models.py, report_generator.py, and both
+  new scanner modules
+- --list-profiles shows takeover/graphql in full & red-team and the new
+  api-security / takeover-check profiles
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+OPEN ITEMS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+- Manual confirmation of any subdomain_takeover finding (dig CNAME +
+  attempt to claim the resource) before client reporting — tooling is
+  conservative but a human must own the claim step
+- GraphQL query depth/complexity + auth review is manual once an endpoint
+  is found (module reports exposure, not authz logic)
+- Carry-forward from August: analyst pass over triage_template.json for
+  the critical/high findings still stands
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+FILES DELIVERED
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  modules/graphql_scanner.py            (new)
+  modules/subdomain_takeover_scanner.py (new)
+  core/models.py                        (cwe_id field)
+  core/db.py                            (cwe_id column + migration)
+  modules/report_generator.py           (CSV export + CWE in JSON/SARIF/MD)
+  main.py                               (takeover, graphql, profiles, v0.5.0)
+  assets/red_plan.json                  (profiles, September phase, refs)
+  README.md
+  assets/WorkHours_September.txt
+  assets/September.txt

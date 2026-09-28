@@ -49,10 +49,16 @@ class ResultsDB:
                 remediation TEXT,
                 cvss_score REAL,
                 cve_id TEXT,
+                cwe_id TEXT,
                 tool TEXT,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             );
         """)
+        # Migration for DBs created before v0.5 (cwe_id added in v0.5).
+        cols = {row[1] for row in conn.execute("PRAGMA table_info(vulnerabilities)").fetchall()}
+        if "cwe_id" not in cols:
+            conn.execute("ALTER TABLE vulnerabilities ADD COLUMN cwe_id TEXT")
+        conn.commit()
         conn.close()
 
     def save_assets(self, scan_id: str, assets: list[Asset]):
@@ -74,9 +80,9 @@ class ResultsDB:
             conn.execute(
                 "INSERT INTO vulnerabilities "
                 "(scan_id, module, vuln_type, severity, url, parameter, payload, evidence, "
-                "description, remediation, cvss_score, cve_id, tool) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                "description, remediation, cvss_score, cve_id, cwe_id, tool) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (scan_id, module, v.vuln_type, v.severity, v.url, v.parameter, v.payload,
-                 v.evidence, v.description, v.remediation, v.cvss_score, v.cve_id, v.tool),
+                 v.evidence, v.description, v.remediation, v.cvss_score, v.cve_id, v.cwe_id, v.tool),
             )
         conn.commit()
         conn.close()
@@ -120,14 +126,14 @@ class ResultsDB:
             if module:
                 rows = conn.execute(
                     "SELECT vuln_type, severity, url, parameter, payload, evidence, "
-                    "description, remediation, cvss_score, cve_id, tool "
+                    "description, remediation, cvss_score, cve_id, cwe_id, tool "
                     "FROM vulnerabilities WHERE scan_id = ? AND module = ?",
                     (scan_id, module),
                 ).fetchall()
             else:
                 rows = conn.execute(
                     "SELECT vuln_type, severity, url, parameter, payload, evidence, "
-                    "description, remediation, cvss_score, cve_id, tool "
+                    "description, remediation, cvss_score, cve_id, cwe_id, tool "
                     "FROM vulnerabilities WHERE scan_id = ?",
                     (scan_id,),
                 ).fetchall()
@@ -145,7 +151,8 @@ class ResultsDB:
                 remediation=row[7] or "",
                 cvss_score=row[8],
                 cve_id=row[9],
-                tool=row[10] or "",
+                cwe_id=row[10],
+                tool=row[11] or "",
             )
             for row in rows
         ]

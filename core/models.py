@@ -33,6 +33,7 @@ class Vulnerability:
     remediation: str = ""
     cvss_score: Optional[float] = None
     cve_id: Optional[str] = None
+    cwe_id: Optional[str] = None   # e.g. "CWE-79"; set by modules that map to a weakness
     tool: str = ""          # which tool found it
     raw_output: Optional[str] = None
     timestamp: datetime = field(default_factory=datetime.now)

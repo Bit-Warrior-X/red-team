@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """
-RedScanner v0.4 — web vulnerability discovery orchestrator with a research-driven red-team plan.
+RedScanner v0.5 — web vulnerability discovery orchestrator with a research-driven red-team plan.
 
 Usage:
     python main.py --profile full
     python main.py --profile header-only
+    python main.py --profile api-security
+    python main.py --profile takeover-check
     python main.py --list-profiles
     python main.py --resume
     python main.py --target-file targets.txt --profile full
@@ -15,7 +17,7 @@ Usage:
 
 from __future__ import annotations
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"
 
 # Severity ranking, most→least severe, used by --fail-on gating.
 SEVERITY_RANK = {"critical": 0, "high": 1, "medium": 2, "low": 3, "info": 4}
@@ -41,6 +43,8 @@ from modules.nikto_scanner import NiktoScanner
 from modules.recon import ReconEngine
 from modules.report_generator import ReportGenerator
 from modules.sqli_scanner import SQLiScanner
+from modules.graphql_scanner import GraphQLScanner
+from modules.subdomain_takeover_scanner import TakeoverScanner
 from modules.tls_scanner import TLSScanner
 from modules.vuln_scanner import VulnScanner
 from modules.wayback_enricher import WaybackEnricher
@@ -74,10 +78,12 @@ PROFILES: dict[str, list[str]] = {
         "recon",
         "wayback",
         "naabu",
+        "takeover",
         "nuclei",
         "xss",
         "sqli",
         "api_leak",
+        "graphql",
         "header_check",
         "http_methods",
         "cors",
@@ -91,10 +97,12 @@ PROFILES: dict[str, list[str]] = {
         "recon",
         "wayback",
         "naabu",
+        "takeover",
         "nuclei",
         "xss",
         "sqli",
         "api_leak",
+        "graphql",
         "header_check",
         "http_methods",
         "cors",
@@ -106,6 +114,10 @@ PROFILES: dict[str, list[str]] = {
     "web-hardening": ["recon", "header_check", "http_methods", "cors", "tls"],
     "discovery": ["recon", "naabu", "dirbust"],
     "cdn-test": ["recon", "cors", "tls", "cdn_bypass", "header_check"],
+    # v0.5: API-focused surface (GraphQL + JS secret leaks) and a fast
+    # dangling-DNS / subdomain-takeover sweep over discovered subdomains.
+    "api-security": ["recon", "wayback", "graphql", "api_leak", "header_check"],
+    "takeover-check": ["recon", "takeover"],
     "recon-only": ["recon"],
     "vuln-only": ["nuclei", "xss", "sqli"],
     "quick": ["recon", "nuclei"],
@@ -117,10 +129,12 @@ MODULE_ORDER = [
     "recon",
     "wayback",
     "naabu",
+    "takeover",
     "nuclei",
     "xss",
     "sqli",
     "api_leak",
+    "graphql",
     "header_check",
     "http_methods",
     "cors",
@@ -276,6 +290,16 @@ class RedScanner:
             self.db.save_vulns(self.scan_id, vulns, module="naabu")
             return
 
+        if name == "takeover":
+            log.info("=" * 60)
+            log.info("PHASE: Subdomain takeover / dangling DNS (WSTG-CONF-10)")
+            log.info("=" * 60)
+            vulns = await TakeoverScanner(self.config).run(self._recon_domains)
+            self.results.vulnerabilities.extend(vulns)
+            self.results.modules_run.append("takeover")
+            self.db.save_vulns(self.scan_id, vulns, module="takeover")
+            return
+
         if name == "nuclei":
             log.info("=" * 60)
             log.info("PHASE: Nuclei")
@@ -323,6 +347,18 @@ class RedScanner:
             self.results.modules_run.append("api_leak")
             self.db.save_vulns(self.scan_id, vulns, module="api_leak")
             log.info("API leak scan reported %s findings", len(vulns))
+            return
+
+        if name == "graphql":
+            log.info("=" * 60)
+            log.info("PHASE: GraphQL endpoint / introspection audit (WSTG-APIT-01)")
+            log.info("=" * 60)
+            targets = self._get_host_root_targets()
+            vulns = await GraphQLScanner(self.config).run(targets)
+            self.results.vulnerabilities.extend(vulns)
+            self.results.modules_run.append("graphql")
+            self.db.save_vulns(self.scan_id, vulns, module="graphql")
+            log.info("GraphQL scan reported %s findings", len(vulns))
             return
 
         if name == "header_check":

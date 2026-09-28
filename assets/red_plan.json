@@ -1,6 +1,6 @@
 {
   "title": "Red team engagement plan",
-  "description": "RedScanner v0.4.0 — triage.py manual verification (export/apply), HTTP method audit (WSTG-CONF-06), CORS/TLS/dirbust/CDN/header modules, SARIF export, --fail-on CI gating. Resume: python main.py --resume. Multi-target: --target-file targets.txt.",
+  "description": "RedScanner v0.5.0 — GraphQL introspection audit (WSTG-APIT-01), subdomain-takeover / dangling-DNS detection (WSTG-CONF-10), CWE mapping + CSV export, plus v0.4 triage.py verification, HTTP method audit, CORS/TLS/dirbust/CDN/header modules, SARIF export and --fail-on CI gating. Resume: python main.py --resume. Multi-target: --target-file targets.txt.",
   "domain": "freetodolist.com",
   "base_url": "https://freetodolist.com/",
   "cdn_origin_ip": "38.60.218.193",
@@ -17,12 +17,14 @@
     "NIST SP 800-115 — Technical Guide for Security Testing"
   ],
   "profiles": {
-    "full": ["recon", "wayback", "naabu", "nuclei", "xss", "sqli", "api_leak", "header_check", "http_methods", "cors", "tls", "dirbust", "cdn_bypass", "nikto"],
+    "full": ["recon", "wayback", "naabu", "takeover", "nuclei", "xss", "sqli", "api_leak", "graphql", "header_check", "http_methods", "cors", "tls", "dirbust", "cdn_bypass", "nikto"],
     "lite": ["recon", "nuclei", "xss", "sqli", "api_leak", "header_check"],
-    "red-team": ["recon", "wayback", "naabu", "nuclei", "xss", "sqli", "api_leak", "header_check", "http_methods", "cors", "tls", "dirbust", "cdn_bypass", "nikto"],
+    "red-team": ["recon", "wayback", "naabu", "takeover", "nuclei", "xss", "sqli", "api_leak", "graphql", "header_check", "http_methods", "cors", "tls", "dirbust", "cdn_bypass", "nikto"],
     "web-hardening": ["recon", "header_check", "http_methods", "cors", "tls"],
     "discovery": ["recon", "naabu", "dirbust"],
     "cdn-test": ["recon", "cors", "tls", "cdn_bypass", "header_check"],
+    "api-security": ["recon", "wayback", "graphql", "api_leak", "header_check"],
+    "takeover-check": ["recon", "takeover"],
     "attack-surface": ["recon", "wayback", "naabu", "nuclei"],
     "recon-only": ["recon"],
     "vuln-only": ["nuclei", "xss", "sqli"],
@@ -32,6 +34,18 @@
     "header-only": ["recon", "header_check"]
   },
   "manual_phases": [
+    {
+      "name": "September — RedScanner v0.5 (GraphQL + subdomain takeover + CWE/CSV)",
+      "tasks": [
+        "GraphQL audit: python main.py --profile api-security (probes /graphql etc.; flags introspection + exposed GraphiQL/Playground; WSTG-APIT-01)",
+        "Confirm any graphql_introspection_enabled finding: curl -s -X POST -H 'Content-Type: application/json' -d '{\"query\":\"{__schema{types{name}}}\"}' https://<host>/graphql",
+        "Subdomain takeover: python main.py --profile takeover-check (fingerprints dangling CNAMEs over discovered subdomains; WSTG-CONF-10)",
+        "Manually verify a subdomain_takeover finding before reporting: check the CNAME (dig CNAME <host>) actually points at an unclaimed third-party resource",
+        "Triage handoff: open report.csv in a spreadsheet (one row per finding, CWE column) for bulk ticket import",
+        "CWE mapping now flows into report.json and report.sarif (rule relationships/tags) for code-scanning UIs",
+        "Full v0.5 pipeline: python main.py --profile full"
+      ]
+    },
     {
       "name": "August — RedScanner v0.4 (HTTP methods + CI/CD + triage)",
       "tasks": [
@@ -117,6 +131,10 @@
     "https://github.com/projectdiscovery/naabu",
     "https://github.com/sullo/nikto",
     "https://portswigger.net/web-security/cors",
-    "https://portswigger.net/web-security/host-header"
+    "https://portswigger.net/web-security/host-header",
+    "https://portswigger.net/web-security/graphql",
+    "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/12-API_Testing/01-Testing_GraphQL",
+    "https://github.com/EdOverflow/can-i-take-over-xyz",
+    "https://cwe.mitre.org/"
   ]
 }
