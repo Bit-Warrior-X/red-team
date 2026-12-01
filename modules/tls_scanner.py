@@ -126,7 +126,7 @@ class TLSScanner:
                     "--warnings", "off",
                     host_port,
                 ],
-                timeout=180,
+                timeout=120,
             )
 
             if not os.path.exists(out_file) or os.path.getsize(out_file) == 0:

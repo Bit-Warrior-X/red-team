@@ -27,9 +27,9 @@ class ScanConfig:
 
     # URLs collected by wayback/gau, merged into scan surface
     collected_urls: list[str] = field(default_factory=list)
-    max_wayback_urls: int = 500
-    max_nikto_hosts: int = 8
-    max_deep_scan_urls: int = 25  # cap for dalfox, sqlmap, api_leak, dirbust
+    max_wayback_urls: int = 200
+    max_nikto_hosts: int = 5
+    max_deep_scan_urls: int = 12  # cap for dalfox, sqlmap, api_leak, dirbust, jwt, open_redirect
 
     # Scope / filtering
     strict_domain_reports: bool = False  # drop findings outside target / its subdomains

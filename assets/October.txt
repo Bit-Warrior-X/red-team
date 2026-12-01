@@ -1,0 +1,95 @@
+October 2026 Work Progress — Red Team / Security Engineering
+==========================================================
+Engineer : Cliff (Anton) — anton@skycloud.com.tw
+Period   : 2026-10-01 to 2026-10-31
+Project  : RedScanner v0.7.1
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+OVERVIEW
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+October delivers the authentication & session pass (v0.6) plus the
+anti-bot / trust-header / known-CVE pass (v0.7), then a speed +
+client-deliverable report pass (v0.7.1).
+
+RedScanner v0.7.1 includes:
+  - modules/jwt_scanner.py (WSTG-SESS-04) — alg:none, default key,
+    expiry/claims, kid/jku/x5u hygiene; concurrent harvest
+  - modules/open_redirect_scanner.py (WSTG-CLIENT-04, CWE-601) —
+    capped concurrent Location confirmation, multiple canary encodings
+  - modules/antibot_scanner.py — Anubis / Cloudflare / Imperva /
+    Akamai / DataDome / AWS WAF / generic PoW walls
+  - modules/trust_header_scanner.py (WSTG-ATHZ-02) — URL override +
+    IP trust bypass; concurrent path baselines
+  - modules/cve_probe_scanner.py — read-only KEV probes + Actuator
+    exposure; concurrent per host
+  - Profiles: auth-security, access-control, known-cves; all wired into
+    full / red-team (21 modules) in BOTH main.py and red_plan.json
+  - Pipeline speed: max_deep 12, max_wayback 200, sqlmap 120s/crawl=0,
+    nikto 60s, testssl 120s; October modules use asyncio concurrency
+  - report.html redesigned as a confidential client deliverable
+    (executive summary, risk posture, finding cards, attack surface,
+    methodology)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+JWT / SESSION TOKEN AUDIT (WSTG-SESS-04)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  - Harvest JWTs from Set-Cookie / bodies; offline decode + audit
+  - jwt_alg_none (high, CWE-347), jwt_weak_secret (high, CWE-321),
+    jwt_no_expiry / jwt_long_lifetime (CWE-613), jwt_sensitive_claim
+    (CWE-200), jwt_kid_injection / jwt_jku_remote / jwt_x5u_remote
+  - Default-secret list expanded; concurrent URL harvest
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+OPEN REDIRECT (WSTG-CLIENT-04)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  - Evidence = 3xx Location to canary host only (no body reflection)
+  - Candidate cap 40, concurrency 10; absolute + // canary encodings
+  - open_redirect medium CWE-601
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ANTI-BOT / TRUST HEADER / CVE PROBES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  - antibot: fingerprint challenge walls (info) + Anubis version (low)
+  - trust_header: access_control_bypass_header + ip_trust_header_bypass
+    (high, CWE-290) with nonexistent-path confirmation
+  - cve_probe: Apache/Citrix/F5/Fortinet/Pulse/PHPUnit + Actuator env;
+    --path-as-is; no RCE payloads
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SPEED + REPORT DELIVERABLE (v0.7.1)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  - Tightened defaults so full runs finish in a useful engagement window
+  - HTML report: CONFIDENTIAL banner, risk posture narrative, severity
+    filter chips, F-NNN finding cards (CWE/CVE/CVSS/evidence/remediation),
+    collapsible attack surface, methodology appendix, print CSS
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+TESTING
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+- Offline JWT matrix (alg:none, default secret, iat=0 lifetime, kid/jku)
+- Open redirect canary matcher + candidate generation
+- antibot / trust_header / cve_probe mock-host matrices
+- --list-profiles shows 21-module full + auth/access/known-cves
+- py_compile on main + October modules + report_generator
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+FILES DELIVERED
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  modules/jwt_scanner.py
+  modules/open_redirect_scanner.py
+  modules/antibot_scanner.py
+  modules/trust_header_scanner.py
+  modules/cve_probe_scanner.py
+  modules/report_generator.py       (v0.7.1 client HTML)
+  modules/sqli_scanner.py / nikto_scanner.py / tls_scanner.py (timeouts)
+  main.py / core/config.py          (wire + speed defaults)
+  assets/red_plan.json
+  assets/WorkHours_October.txt
+  assets/October.txt

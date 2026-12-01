@@ -1,5 +1,5 @@
 """
-modules/report_generator.py — RedScanner v0.5
+modules/report_generator.py — RedScanner v0.7.1
 Generates HTML, JSON, Markdown, SARIF, and CSV reports from scan results.
 v0.3: CVSS score column added to HTML vulnerability table.
 v0.4: SARIF 2.1.0 export (report.sarif) for CI/CD code-scanning integration.
@@ -7,6 +7,16 @@ v0.4: SARIF 2.1.0 export (report.sarif) for CI/CD code-scanning integration.
       lines up with the schema triage.py writes back after manual review.
 v0.5: CWE IDs carried through report.json and SARIF (taxa/tags); flat
       report.csv export for spreadsheet triage and ticket import.
+v0.6: authentication/session findings from the new jwt and open_redirect
+      modules flow through unchanged (CWE-347/321/613/601 populate the CWE
+      columns and SARIF relationships added in v0.5).
+v0.7: anti-bot fingerprint (antibot), proxy trust-boundary bypass
+      (trust_header) and read-only known-CVE probes (cve_probe) flow through
+      unchanged (CWE-200/290/22/94 and cve_id populate the CWE/CVE columns
+      and SARIF relationships).
+v0.7.1: HTML redesigned as a client-ready red-team deliverable (executive
+      summary, risk posture, finding cards with CWE/CVE/evidence/remediation,
+      collapsible attack surface, methodology appendix).
 """
 
 import csv
@@ -22,7 +32,7 @@ from core.surface import aggregate_parameters, asset_to_dict
 
 log = logging.getLogger("redscanner.report")
 
-REDSCANNER_VERSION = "0.5.0"
+REDSCANNER_VERSION = "0.7.1"
 
 # SARIF severity levels (SARIF only defines error/warning/note/none) mapped
 # from RedScanner severities, plus the numeric security-severity CI tools rank on.
@@ -436,204 +446,454 @@ class ReportGenerator:
     # ── HTML ──────────────────────────────────────────────────
 
     def _generate_html(self, results: ScanResult, vulns: list[Vulnerability]):
-        counts   = self._severity_counts(vulns)
+        counts = self._severity_counts(vulns)
         duration = ""
         if results.finished_at:
-            duration = f"{(results.finished_at - results.started_at).total_seconds():.1f}s"
+            secs = (results.finished_at - results.started_at).total_seconds()
+            if secs >= 3600:
+                duration = f"{secs / 3600:.1f}h"
+            elif secs >= 60:
+                duration = f"{secs / 60:.1f}m"
+            else:
+                duration = f"{secs:.0f}s"
 
-        # Vulnerability rows — v0.3 adds CVSS column
-        vuln_rows = ""
-        for v in vulns:
-            color = SEVERITY_COLORS.get(v.severity, "#6b7280")
-            cvss_cell = (
-                f'<span style="font-weight:700;color:{color}">{v.cvss_score:.1f}</span>'
-                if v.cvss_score is not None else
-                '<span style="color:#475569">—</span>'
+        critical = counts.get("critical", 0)
+        high = counts.get("high", 0)
+        medium = counts.get("medium", 0)
+        low = counts.get("low", 0)
+        info = counts.get("info", 0)
+        actionable = critical + high + medium
+
+        if critical:
+            posture = "Critical exposure"
+            posture_blurb = (
+                f"Automated assessment identified {critical} critical and {high} high-severity "
+                f"issue(s) on {html.escape(results.target)}. Immediate remediation is recommended "
+                "before any production change window closes."
             )
-            vuln_rows += f"""
-            <tr>
-                <td><span style="background:{color}22;color:{color};padding:2px 8px;border-radius:4px;font-weight:700;font-size:12px">{html.escape(str(v.severity))}</span></td>
-                <td style="font-size:13px;white-space:nowrap">{cvss_cell}</td>
-                <td>{html.escape(str(v.vuln_type))}</td>
-                <td style="word-break:break-all;max-width:280px;font-size:13px">{self._html_url_link(v.url)}</td>
-                <td>{html.escape(str(v.parameter or '-'))}</td>
-                <td>{html.escape(str(v.tool))}</td>
-                <td style="font-size:13px">{html.escape((v.description or '')[:200])}</td>
-            </tr>"""
-
-        plan_ctx_html = ""
-        if self.config.plan_title or self.config.plan_description or self.config.methodology_frameworks:
-            parts = [
-                "<div style='margin:12px 0 20px;padding:16px;background:#0f172a;"
-                "border:1px solid #334155;border-radius:8px;font-size:13px;line-height:1.5'>"
-            ]
-            if self.config.plan_title:
-                parts.append(
-                    f"<div style='font-weight:700;color:#f1f5f9;margin-bottom:8px'>"
-                    f"{html.escape(self.config.plan_title)}</div>"
-                )
-            if self.config.plan_description:
-                parts.append(
-                    f"<p style='margin:0 0 12px;color:#94a3b8'>"
-                    f"{html.escape(self.config.plan_description)}</p>"
-                )
-            if self.config.methodology_frameworks:
-                parts.append("<strong style='color:#94a3b8'>Frameworks</strong><ul style='margin:6px 0 0'>")
-                for fw in self.config.methodology_frameworks:
-                    parts.append(f"<li>{html.escape(fw)}</li>")
-                parts.append("</ul>")
-            parts.append("</div>")
-            plan_ctx_html = "".join(parts)
-
-        summary_cards = ""
-        for sev in ["critical", "high", "medium", "low", "info"]:
-            c     = SEVERITY_COLORS[sev]
-            count = counts.get(sev, 0)
-            summary_cards += (
-                f'<div style="text-align:center;padding:16px 24px;background:{c}11;'
-                f'border:1px solid {c}33;border-radius:8px">'
-                f'<div style="font-size:28px;font-weight:800;color:{c}">{count}</div>'
-                f'<div style="font-size:12px;color:{c};text-transform:uppercase;font-weight:600">{sev}</div>'
-                f'</div>'
+        elif high:
+            posture = "Elevated risk"
+            posture_blurb = (
+                f"Assessment identified {high} high-severity finding(s) that can enable "
+                "privilege abuse, session compromise, or perimeter bypass. Prioritise fix "
+                "verification within the next change cycle."
+            )
+        elif medium:
+            posture = "Moderate risk"
+            posture_blurb = (
+                f"{medium} medium-severity finding(s) were confirmed. Alone they may not yield "
+                "full compromise, but they chain with phishing, OAuth abuse, or lateral movement."
+            )
+        elif low or info:
+            posture = "Limited findings"
+            posture_blurb = (
+                "No critical or high issues were confirmed by automated evidence gates. "
+                "Residual low/info items remain for hardening and engagement context."
+            )
+        else:
+            posture = "No automated findings"
+            posture_blurb = (
+                "This run produced no evidence-gated findings. Absence of automated hits does "
+                "not equal a clean bill of health — authenticated and business-logic testing "
+                "remain out of band."
             )
 
-        def table_wrap(title: str, inner: str) -> str:
-            return (
-                f'<h2 style="color:#f1f5f9;font-size:18px;margin:28px 0 12px">'
-                f'{html.escape(title)}</h2>'
-                f'<table>{inner}</table>'
-            )
-
-        dom_rows = "".join(
-            f"<tr><td style='word-break:break-all'>{html.escape(d)}</td></tr>"
-            for d in results.domains[:LIST_CAP]
-        )
-        domains_tbl = table_wrap(
-            f"Domains ({len(results.domains)})",
-            f"<tr><th>Hostname</th></tr>{dom_rows}",
+        # Severity filter chips + finding cards
+        filter_btns = "".join(
+            f'<button type="button" class="chip" data-sev="{sev}" onclick="filterSev(this)">'
+            f'{sev} <span>{counts.get(sev, 0)}</span></button>'
+            for sev in ("critical", "high", "medium", "low", "info")
         )
 
-        port_rows = "".join(
-            f"<tr><td>{html.escape(str(row.get('host','')))}</td>"
-            f"<td>{row.get('port','')}</td>"
-            f"<td>{html.escape(str(row.get('protocol','tcp')))}</td></tr>"
-            for row in results.open_ports[:LIST_CAP]
-        )
-        ports_tbl = table_wrap(
-            f"Open ports ({len(results.open_ports)})",
-            f"<tr><th>Host</th><th>Port</th><th>Protocol</th></tr>{port_rows}"
-            if port_rows else "<tr><td colspan='3'>No open ports recorded (run naabu module).</td></tr>",
+        finding_cards = []
+        for idx, v in enumerate(vulns, start=1):
+            fid = f"F-{idx:03d}"
+            sev = (v.severity or "info").lower()
+            color = SEVERITY_COLORS.get(sev, "#6b7280")
+            cvss = f"{v.cvss_score:.1f}" if v.cvss_score is not None else "—"
+            cwe = html.escape(v.cwe_id) if getattr(v, "cwe_id", None) else "—"
+            cve = html.escape(v.cve_id) if getattr(v, "cve_id", None) else "—"
+            title = html.escape(str(v.vuln_type or "finding").replace("_", " "))
+            desc = html.escape(v.description or "No description provided.")
+            rem = html.escape(v.remediation or "See engagement notes for remediation guidance.")
+            evidence = html.escape((v.evidence or v.raw_output or "")[:600] or "See tool output in report.json.")
+            param = html.escape(str(v.parameter)) if v.parameter else "—"
+            tool = html.escape(str(v.tool or "—"))
+            finding_cards.append(f"""
+<article class="finding" data-sev="{sev}" id="{fid}">
+  <header class="finding-head">
+    <span class="sev" style="--sev:{color}">{html.escape(sev.upper())}</span>
+    <span class="fid">{fid}</span>
+    <h3>{title}</h3>
+    <div class="meta-row">
+      <span>CVSS {cvss}</span>
+      <span>CWE {cwe}</span>
+      <span>CVE {cve}</span>
+      <span>{tool}</span>
+    </div>
+  </header>
+  <div class="finding-body">
+    <p class="desc">{desc}</p>
+    <dl>
+      <dt>Affected asset</dt><dd>{self._html_url_link(v.url)}</dd>
+      <dt>Parameter</dt><dd><code>{param}</code></dd>
+      <dt>Evidence</dt><dd><pre>{evidence}</pre></dd>
+      <dt>Remediation</dt><dd>{rem}</dd>
+    </dl>
+  </div>
+</article>""")
+        findings_html = "".join(finding_cards) if finding_cards else (
+            '<p class="empty">No vulnerabilities matched the evidence gates for this run.</p>'
         )
 
-        asset_rows = ""
-        for a in results.assets_discovered[:LIST_CAP]:
-            tech = html.escape(", ".join(a.tech[:8]) if a.tech else "")
-            asset_rows += (
-                f"<tr>"
-                f"<td style='word-break:break-all;font-size:12px'>{self._html_url_link(a.url)}</td>"
-                f"<td>{html.escape(str(a.ip or ''))}</td>"
-                f"<td>{a.port if a.port is not None else ''}</td>"
-                f"<td>{a.status_code if a.status_code is not None else ''}</td>"
-                f"<td style='max-width:200px;font-size:12px'>{html.escape((a.title or '')[:80])}</td>"
-                f"<td style='font-size:11px;max-width:220px'>{tech}</td>"
-                f"<td>{'yes' if a.alive else 'no'}</td>"
-                f"</tr>"
-            )
-        assets_tbl = table_wrap(
-            f"HTTP services / assets ({len(results.assets_discovered)})",
-            f"<tr><th>URL</th><th>IP</th><th>Port</th><th>HTTP</th><th>Title</th><th>Tech</th><th>Alive</th></tr>{asset_rows}"
-            if asset_rows else "<tr><td colspan='7'>No httpx assets.</td></tr>",
-        )
-
-        def url_list_rows(urls: list[str]) -> str:
+        # Attack surface (collapsible)
+        def rows_hostnames() -> str:
             return "".join(
-                f"<tr><td style='word-break:break-all;font-size:12px'>{self._html_url_link(u)}</td></tr>"
-                for u in urls[:LIST_CAP]
+                f"<tr><td>{html.escape(d)}</td></tr>" for d in results.domains[:LIST_CAP]
+            ) or "<tr><td>None recorded.</td></tr>"
+
+        def rows_ports() -> str:
+            if not results.open_ports:
+                return "<tr><td colspan='3'>No open ports recorded.</td></tr>"
+            return "".join(
+                f"<tr><td>{html.escape(str(r.get('host','')))}</td>"
+                f"<td>{r.get('port','')}</td>"
+                f"<td>{html.escape(str(r.get('protocol','tcp')))}</td></tr>"
+                for r in results.open_ports[:LIST_CAP]
             )
 
-        crawl_tbl = table_wrap(
-            f"Crawled URLs ({len(results.urls_crawled)})",
-            f"<tr><th>URL</th></tr>{url_list_rows(results.urls_crawled)}"
-            if results.urls_crawled else "<tr><td>No crawl output.</td></tr>",
-        )
-        hist_tbl = table_wrap(
-            f"Historical URLs — wayback/gau ({len(results.urls_historical)})",
-            f"<tr><th>URL</th></tr>{url_list_rows(results.urls_historical)}"
-            if results.urls_historical else "<tr><td>No historical URLs collected.</td></tr>",
-        )
-        scope_tbl = table_wrap(
-            f"Scanner target URL list ({len(results.urls_scan_surface)})",
-            f"<tr><th>URL</th></tr>{url_list_rows(results.urls_scan_surface)}"
-            if results.urls_scan_surface else "<tr><td>No URLs in scope.</td></tr>",
-        )
+        def rows_assets() -> str:
+            if not results.assets_discovered:
+                return "<tr><td colspan='5'>No HTTP assets.</td></tr>"
+            out = []
+            for a in results.assets_discovered[:LIST_CAP]:
+                tech = html.escape(", ".join(a.tech[:6]) if a.tech else "—")
+                out.append(
+                    f"<tr><td>{self._html_url_link(a.url)}</td>"
+                    f"<td>{html.escape(str(a.ip or '—'))}</td>"
+                    f"<td>{a.status_code if a.status_code is not None else '—'}</td>"
+                    f"<td>{html.escape((a.title or '')[:60]) or '—'}</td>"
+                    f"<td>{tech}</td></tr>"
+                )
+            return "".join(out)
 
-        params     = aggregate_parameters(vulns, results.urls_scan_surface)
-        param_rows = ""
-        for p in params[:LIST_CAP]:
-            ex    = ", ".join(self._html_url_link(x) for x in p["example_urls"][:4])
-            tools = html.escape(", ".join(p.get("tools") or []))
-            param_rows += (
-                f"<tr><td><code>{html.escape(p['name'])}</code></td>"
-                f"<td>{p['occurrences']}</td>"
-                f"<td style='word-break:break-all;font-size:11px'>{ex}</td>"
-                f"<td>{tools}</td></tr>"
-            )
-        params_tbl = table_wrap(
-            f"Query parameters observed ({len(params)})",
-            f"<tr><th>Parameter</th><th>Count</th><th>Example URLs</th><th>Tools</th></tr>{param_rows}"
-            if param_rows else "<tr><td colspan='4'>No query parameters extracted.</td></tr>",
-        )
+        params = aggregate_parameters(vulns, results.urls_scan_surface)
+        param_rows = "".join(
+            f"<tr><td><code>{html.escape(p['name'])}</code></td>"
+            f"<td>{p['occurrences']}</td>"
+            f"<td>{html.escape(', '.join((p.get('tools') or [])[:4]) or '—')}</td></tr>"
+            for p in params[:LIST_CAP]
+        ) or "<tr><td colspan='3'>No query parameters extracted.</td></tr>"
 
-        surface_block = (
-            f"<div style='margin:24px 0'>"
-            f"{domains_tbl}{ports_tbl}{assets_tbl}"
-            f"{crawl_tbl}{hist_tbl}{scope_tbl}{params_tbl}"
-            f"</div>"
-        )
+        frameworks = "".join(
+            f"<li>{html.escape(fw)}</li>" for fw in (self.config.methodology_frameworks or [])
+        ) or "<li>OWASP WSTG · PTES · MITRE ATT&amp;CK</li>"
 
-        strict_note = ""
-        if self.config.strict_domain_reports:
-            strict_note = (
-                "<p class=\"meta\"><strong>Domain scope:</strong> "
-                "Vulnerabilities table only includes findings on the target or its subdomains.</p>"
+        plan_title = html.escape(self.config.plan_title or "Web Application Security Assessment")
+        plan_desc = html.escape(
+            self.config.plan_description
+            or "Automated red-team oriented reconnaissance and vulnerability discovery."
+        )
+        modules = html.escape(", ".join(results.modules_run) or "—")
+        target_esc = html.escape(results.target)
+        scan_id = html.escape(results.scan_id)
+        started = results.started_at.strftime("%Y-%m-%d %H:%M UTC")
+
+        risk_bar = ""
+        total_w = max(actionable + low + info, 1)
+        for sev, n in (("critical", critical), ("high", high), ("medium", medium), ("low", low), ("info", info)):
+            if not n:
+                continue
+            pct = max(4, int(100 * n / total_w))
+            risk_bar += (
+                f'<div class="rb-seg" style="width:{pct}%;background:{SEVERITY_COLORS[sev]}" '
+                f'title="{sev}: {n}"></div>'
             )
 
         html_page = f"""<!DOCTYPE html>
-<html><head><meta charset="utf-8">
-<title>RedScanner v{REDSCANNER_VERSION} Report - {html.escape(results.target)}</title>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Confidential — Red Team Assessment · {target_esc}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
 <style>
-body {{ font-family: system-ui, sans-serif; background: #0f172a; color: #e2e8f0; margin: 0; padding: 24px; }}
-.container {{ max-width: 1280px; margin: 0 auto; }}
-h1 {{ color: #f1f5f9; font-size: 24px; }}
-table {{ width: 100%; border-collapse: collapse; margin-top: 8px; }}
-th {{ text-align: left; padding: 10px 12px; background: #1e293b; color: #94a3b8; font-size: 11px; text-transform: uppercase; }}
-td {{ padding: 8px 12px; border-bottom: 1px solid #1e293b; font-size: 14px; vertical-align: top; }}
-tr:hover {{ background: #1e293b44; }}
-.meta {{ color: #94a3b8; font-size: 14px; margin: 4px 0; }}
-.cards {{ display: flex; gap: 12px; margin: 20px 0; flex-wrap: wrap; }}
-a {{ cursor: pointer; }}
-a:hover {{ color: #7dd3fc !important; }}
-</style></head><body>
-<div class="container">
-<h1>RedScanner Report <span style="font-size:14px;color:#64748b;font-weight:400">v{REDSCANNER_VERSION}</span></h1>
-<p class="meta"><strong>Target:</strong> {html.escape(results.target)} &nbsp;
-<strong>Scan ID:</strong> {html.escape(results.scan_id)} &nbsp;
-<strong>Date:</strong> {results.started_at.strftime('%Y-%m-%d %H:%M')} &nbsp;
-<strong>Duration:</strong> {html.escape(duration)}</p>
-<p class="meta"><strong>Modules:</strong> {html.escape(', '.join(results.modules_run))} &nbsp;
-<strong>HTTP assets:</strong> {len(results.assets_discovered)} &nbsp;
-<strong>Findings:</strong> {len(vulns)}</p>
-{strict_note}
-{plan_ctx_html}
-<div class="cards">{summary_cards}</div>
-{surface_block}
-<h2 style="color:#f1f5f9;font-size:18px;margin:28px 0 12px">Vulnerabilities</h2>
-<table>
-<tr><th>Severity</th><th>CVSS&nbsp;v3.1</th><th>Type</th><th>URL</th><th>Param</th><th>Tool</th><th>Description</th></tr>
-{vuln_rows}
-</table>
-<p class="meta" style="margin-top:24px">Full structured data: <code>report.json</code> and <code>surface.json</code></p>
-</div></body></html>"""
+:root {{
+  --bg: #141210;
+  --panel: #1c1916;
+  --panel2: #241f1b;
+  --line: #3a322c;
+  --text: #ebe4d9;
+  --muted: #9a8f82;
+  --accent: #c45c26;
+  --accent-dim: #8a3f16;
+  --ok: #3d7a5a;
+  --link: #d4a574;
+}}
+* {{ box-sizing: border-box; }}
+html {{ scroll-behavior: smooth; }}
+body {{
+  margin: 0; background: var(--bg); color: var(--text);
+  font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
+  font-size: 15px; line-height: 1.55;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 10% -10%, #2a1a12 0%, transparent 55%),
+    linear-gradient(180deg, #161310 0%, #141210 100%);
+  min-height: 100vh;
+}}
+a {{ color: var(--link); text-decoration: none; word-break: break-all; }}
+a:hover {{ text-decoration: underline; }}
+.wrap {{ max-width: 1080px; margin: 0 auto; padding: 0 24px 64px; }}
+.banner {{
+  background: linear-gradient(90deg, #6b1d12, #a33a1c 40%, #6b1d12);
+  color: #fff5eb; text-align: center; font-size: 11px; letter-spacing: .18em;
+  text-transform: uppercase; font-weight: 600; padding: 8px 12px;
+}}
+.nav {{
+  position: sticky; top: 0; z-index: 20;
+  backdrop-filter: blur(10px); background: rgba(20,18,16,.88);
+  border-bottom: 1px solid var(--line);
+  display: flex; gap: 18px; flex-wrap: wrap; padding: 10px 24px; font-size: 13px;
+}}
+.nav a {{ color: var(--muted); text-decoration: none; }}
+.nav a:hover {{ color: var(--text); }}
+.cover {{
+  padding: 48px 0 28px; border-bottom: 1px solid var(--line); margin-bottom: 36px;
+}}
+.eyebrow {{
+  font-size: 12px; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--accent); font-weight: 600; margin: 0 0 10px;
+}}
+.cover h1 {{
+  font-family: "Source Serif 4", Georgia, serif;
+  font-size: clamp(28px, 4vw, 40px); font-weight: 700; line-height: 1.15;
+  margin: 0 0 12px; color: #f6efe4;
+}}
+.cover .sub {{ color: var(--muted); max-width: 62ch; margin: 0 0 28px; }}
+.meta-grid {{
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 14px 24px; font-size: 13px;
+}}
+.meta-grid dt {{ color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; margin: 0 0 2px; }}
+.meta-grid dd {{ margin: 0; font-family: "IBM Plex Mono", monospace; font-size: 13px; }}
+section {{ margin: 40px 0; }}
+h2 {{
+  font-family: "Source Serif 4", Georgia, serif;
+  font-size: 22px; margin: 0 0 14px; color: #f6efe4;
+  padding-bottom: 8px; border-bottom: 1px solid var(--line);
+}}
+h3 {{ margin: 0; font-size: 16px; font-weight: 600; }}
+.exec {{
+  display: grid; grid-template-columns: 1.4fr .9fr; gap: 20px;
+}}
+@media (max-width: 820px) {{ .exec {{ grid-template-columns: 1fr; }} }}
+.panel {{
+  background: var(--panel); border: 1px solid var(--line); padding: 20px 22px;
+}}
+.posture-label {{
+  font-size: 11px; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--accent); font-weight: 700; margin-bottom: 6px;
+}}
+.posture-title {{
+  font-family: "Source Serif 4", Georgia, serif; font-size: 26px; margin: 0 0 10px;
+}}
+.sev-cards {{
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 16px;
+}}
+@media (max-width: 700px) {{ .sev-cards {{ grid-template-columns: repeat(3, 1fr); }} }}
+.sev-card {{
+  text-align: center; padding: 12px 6px; background: var(--panel2); border: 1px solid var(--line);
+}}
+.sev-card .n {{ font-size: 22px; font-weight: 700; font-family: "IBM Plex Mono", monospace; }}
+.sev-card .l {{ font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }}
+.riskbar {{ display: flex; height: 8px; background: var(--panel2); margin: 14px 0 6px; overflow: hidden; }}
+.rb-seg {{ height: 100%; }}
+.chips {{ display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }}
+.chip {{
+  background: var(--panel2); border: 1px solid var(--line); color: var(--muted);
+  font: inherit; font-size: 12px; padding: 6px 12px; cursor: pointer;
+  text-transform: uppercase; letter-spacing: .06em;
+}}
+.chip span {{ color: var(--text); font-family: "IBM Plex Mono", monospace; margin-left: 6px; }}
+.chip.active, .chip:hover {{ border-color: var(--accent); color: var(--text); }}
+.finding {{
+  background: var(--panel); border: 1px solid var(--line); margin-bottom: 14px;
+  border-left: 3px solid var(--line);
+}}
+.finding .sev {{ --sev: #6b7280; }}
+.finding[data-sev="critical"] {{ border-left-color: #dc2626; }}
+.finding[data-sev="high"] {{ border-left-color: #ea580c; }}
+.finding[data-sev="medium"] {{ border-left-color: #d97706; }}
+.finding[data-sev="low"] {{ border-left-color: #2563eb; }}
+.finding[data-sev="info"] {{ border-left-color: #6b7280; }}
+.finding-head {{ padding: 14px 18px 10px; border-bottom: 1px solid var(--line); }}
+.finding-head .sev {{
+  display: inline-block; font-size: 10px; font-weight: 700; letter-spacing: .1em;
+  padding: 3px 8px; margin-right: 8px; background: color-mix(in srgb, var(--sev) 18%, transparent);
+  color: var(--sev); border: 1px solid color-mix(in srgb, var(--sev) 40%, transparent);
+}}
+.fid {{ font-family: "IBM Plex Mono", monospace; font-size: 12px; color: var(--muted); margin-right: 10px; }}
+.finding-head h3 {{ display: inline; font-size: 15px; text-transform: capitalize; }}
+.meta-row {{ display: flex; flex-wrap: wrap; gap: 14px; margin-top: 8px; font-size: 12px; color: var(--muted); font-family: "IBM Plex Mono", monospace; }}
+.finding-body {{ padding: 14px 18px 18px; }}
+.finding-body .desc {{ margin: 0 0 14px; }}
+.finding-body dl {{ margin: 0; display: grid; grid-template-columns: 120px 1fr; gap: 8px 12px; font-size: 13px; }}
+.finding-body dt {{ color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; padding-top: 4px; }}
+.finding-body dd {{ margin: 0; }}
+.finding-body pre {{
+  margin: 0; white-space: pre-wrap; word-break: break-word;
+  background: var(--panel2); border: 1px solid var(--line); padding: 10px 12px;
+  font-family: "IBM Plex Mono", monospace; font-size: 12px; color: #d8cfc3;
+}}
+code {{ font-family: "IBM Plex Mono", monospace; font-size: 12px; }}
+details.surface {{
+  background: var(--panel); border: 1px solid var(--line); margin-bottom: 10px;
+}}
+details.surface > summary {{
+  cursor: pointer; padding: 12px 16px; font-weight: 600; list-style: none;
+  display: flex; justify-content: space-between; align-items: center;
+}}
+details.surface > summary::-webkit-details-marker {{ display: none; }}
+details.surface > summary::after {{ content: "+"; color: var(--muted); font-weight: 400; }}
+details.surface[open] > summary::after {{ content: "–"; }}
+.surface-body {{ padding: 0 16px 16px; overflow-x: auto; }}
+table {{ width: 100%; border-collapse: collapse; font-size: 13px; }}
+th {{ text-align: left; padding: 8px 10px; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; border-bottom: 1px solid var(--line); }}
+td {{ padding: 8px 10px; border-bottom: 1px solid #2a241f; vertical-align: top; }}
+.empty {{ color: var(--muted); font-style: italic; }}
+.appendix p, .appendix li {{ color: var(--muted); font-size: 14px; }}
+.footer {{
+  margin-top: 48px; padding-top: 18px; border-top: 1px solid var(--line);
+  font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+}}
+@media print {{
+  .banner, .nav, .chips {{ display: none !important; }}
+  body {{ background: #fff; color: #111; }}
+  .panel, .finding, details.surface {{ border-color: #ccc; background: #fff; break-inside: avoid; }}
+  a {{ color: #000; }}
+}}
+</style>
+</head>
+<body>
+<div class="banner">Confidential — Client Deliverable · Red Team Assessment</div>
+<nav class="nav">
+  <a href="#executive">Executive summary</a>
+  <a href="#findings">Findings</a>
+  <a href="#surface">Attack surface</a>
+  <a href="#methodology">Methodology</a>
+</nav>
+<div class="wrap">
+  <header class="cover">
+    <p class="eyebrow">RedScanner · Offensive Security Engagement</p>
+    <h1>{plan_title}</h1>
+    <p class="sub">{plan_desc}</p>
+    <dl class="meta-grid">
+      <div><dt>Target</dt><dd>{target_esc}</dd></div>
+      <div><dt>Scan ID</dt><dd>{scan_id}</dd></div>
+      <div><dt>Started</dt><dd>{started}</dd></div>
+      <div><dt>Duration</dt><dd>{html.escape(duration or "—")}</dd></div>
+      <div><dt>Modules</dt><dd>{len(results.modules_run)}</dd></div>
+      <div><dt>HTTP assets</dt><dd>{len(results.assets_discovered)}</dd></div>
+      <div><dt>Findings</dt><dd>{len(vulns)}</dd></div>
+      <div><dt>Tooling</dt><dd>RedScanner v{REDSCANNER_VERSION}</dd></div>
+    </dl>
+  </header>
+
+  <section id="executive">
+    <h2>1. Executive summary</h2>
+    <div class="exec">
+      <div class="panel">
+        <div class="posture-label">Risk posture</div>
+        <div class="posture-title">{html.escape(posture)}</div>
+        <p style="margin:0;color:var(--muted)">{posture_blurb}</p>
+        <div class="riskbar" title="Severity distribution">{risk_bar}</div>
+        <div class="sev-cards">
+          <div class="sev-card"><div class="n" style="color:#dc2626">{critical}</div><div class="l">Critical</div></div>
+          <div class="sev-card"><div class="n" style="color:#ea580c">{high}</div><div class="l">High</div></div>
+          <div class="sev-card"><div class="n" style="color:#d97706">{medium}</div><div class="l">Medium</div></div>
+          <div class="sev-card"><div class="n" style="color:#2563eb">{low}</div><div class="l">Low</div></div>
+          <div class="sev-card"><div class="n" style="color:#6b7280">{info}</div><div class="l">Info</div></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="posture-label">Engagement notes</div>
+        <ul style="margin:8px 0 0;padding-left:18px;color:var(--muted);font-size:13px">
+          <li>Findings are evidence-gated (confirmed response signatures / headers). Unverified tool noise is excluded.</li>
+          <li>Verification status defaults to <em>unverified</em> until triage.py / analyst review.</li>
+          <li>Machine-readable exports: <code>report.json</code>, <code>report.sarif</code>, <code>report.csv</code>.</li>
+          <li>Modules run: {modules}</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="findings">
+    <h2>2. Findings</h2>
+    <div class="chips">
+      <button type="button" class="chip active" data-sev="all" onclick="filterSev(this)">all <span>{len(vulns)}</span></button>
+      {filter_btns}
+    </div>
+    <div id="finding-list">{findings_html}</div>
+  </section>
+
+  <section id="surface">
+    <h2>3. Attack surface</h2>
+    <details class="surface" open>
+      <summary>HTTP services / assets <span style="color:var(--muted);font-weight:400">{len(results.assets_discovered)}</span></summary>
+      <div class="surface-body"><table><tr><th>URL</th><th>IP</th><th>HTTP</th><th>Title</th><th>Tech</th></tr>{rows_assets()}</table></div>
+    </details>
+    <details class="surface">
+      <summary>Domains <span style="color:var(--muted);font-weight:400">{len(results.domains)}</span></summary>
+      <div class="surface-body"><table><tr><th>Hostname</th></tr>{rows_hostnames()}</table></div>
+    </details>
+    <details class="surface">
+      <summary>Open ports <span style="color:var(--muted);font-weight:400">{len(results.open_ports)}</span></summary>
+      <div class="surface-body"><table><tr><th>Host</th><th>Port</th><th>Protocol</th></tr>{rows_ports()}</table></div>
+    </details>
+    <details class="surface">
+      <summary>Query parameters observed <span style="color:var(--muted);font-weight:400">{len(params)}</span></summary>
+      <div class="surface-body"><table><tr><th>Parameter</th><th>Count</th><th>Tools</th></tr>{param_rows}</table></div>
+    </details>
+    <details class="surface">
+      <summary>Crawled / historical URL counts</summary>
+      <div class="surface-body">
+        <p style="color:var(--muted);font-size:13px;margin:0">
+          Crawled: <strong style="color:var(--text)">{len(results.urls_crawled)}</strong> ·
+          Historical (wayback/gau): <strong style="color:var(--text)">{len(results.urls_historical)}</strong> ·
+          Scanner surface: <strong style="color:var(--text)">{len(results.urls_scan_surface)}</strong>
+          — full lists in <code>surface.json</code> / <code>report.json</code>.
+        </p>
+      </div>
+    </details>
+  </section>
+
+  <section id="methodology" class="appendix">
+    <h2>4. Methodology &amp; scope</h2>
+    <div class="panel">
+      <p style="margin-top:0">This assessment follows the engagement plan frameworks below. Automated modules map to OWASP WSTG categories (recon, configuration, authentication/session, client-side, authorization, known CVEs). Destructive exploitation and authenticated business-logic abuse are out of scope for the automated pass and remain manual.</p>
+      <ul>{frameworks}</ul>
+      <p>Classification: <strong style="color:var(--text)">CONFIDENTIAL</strong>. Redistribute only to authorised client stakeholders. Evidence in this report must be re-validated before public disclosure or ticket closure.</p>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <span>RedScanner v{REDSCANNER_VERSION} · {target_esc} · {scan_id}</span>
+    <span>Generated {datetime.utcnow().strftime("%Y-%m-%d %H:%M UTC")}</span>
+  </footer>
+</div>
+<script>
+function filterSev(btn) {{
+  const sev = btn.getAttribute("data-sev");
+  document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+  btn.classList.add("active");
+  document.querySelectorAll(".finding").forEach(f => {{
+    f.style.display = (sev === "all" || f.getAttribute("data-sev") === sev) ? "" : "none";
+  }});
+}}
+</script>
+</body>
+</html>"""
 
         path = self.output_dir / "report.html"
         path.write_text(html_page)

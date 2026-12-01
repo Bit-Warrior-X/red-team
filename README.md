@@ -1,8 +1,40 @@
-# RedScanner v0.5
+# RedScanner v0.7.1
 
 Async Python security orchestrator for web application and CDN red team engagements.
 Chains external recon/vuln tools into a single pipeline with structured JSON, HTML,
 Markdown, SARIF, and CSV output.
+
+## What's new in v0.7.1
+
+| Feature | Details |
+|---------|---------|
+| Speed | Default `max_deep=12`, `max_wayback=200`; sqlmap 120s / crawl=0; nikto 60s; testssl 120s; October modules run concurrently |
+| Client HTML | `report.html` is a confidential red-team deliverable — executive summary, risk posture, F-NNN finding cards (CWE/CVE/evidence/remediation), collapsible attack surface, methodology |
+| JWT / open redirect enhancements | More default secrets; `kid` / `jku` / `x5u` hygiene; capped concurrent redirect probes with multiple canary encodings |
+| Anti-bot / trust / CVE | Imperva/Akamai/DataDome/AWS WAF fingerprints; Pulse Secure + Actuator probes; concurrent trust-header baselines |
+
+```bash
+python main.py --profile auth-security      # jwt + open_redirect
+python main.py --profile access-control     # trust_header
+python main.py --profile known-cves         # read-only CVE probes
+python main.py --profile full               # 21 modules
+```
+
+## What's new in v0.7
+
+| Feature | Details |
+|---------|---------|
+| Anti-bot fingerprint | `antibot` — Anubis / Cloudflare / generic PoW walls (WSTG-INFO-08) |
+| Trust-header bypass | `trust_header` — X-Original-URL / X-Forwarded-For style access-control bypass (WSTG-ATHZ-02, CWE-290) |
+| Known-CVE probes | `cve_probe` — read-only GET indicators for CISA KEV regulars (`--path-as-is`); no RCE payloads |
+
+## What's new in v0.6
+
+| Feature | Details |
+|---------|---------|
+| JWT audit | `jwt` — alg:none, default signing key, expiry/claims (WSTG-SESS-04) |
+| Open redirect | `open_redirect` — Location-header evidence only (WSTG-CLIENT-04, CWE-601) |
+| Profile | `auth-security` |
 
 ## What's new in v0.5
 
@@ -122,6 +154,11 @@ main.py
     ├── api_leak_scanner.py   endpoint / key leak detection
     ├── subdomain_takeover_scanner.py dangling DNS / takeover (WSTG-CONF-10) ← v0.5
     ├── graphql_scanner.py    GraphQL introspection audit (WSTG-APIT-01)   ← v0.5
+    ├── jwt_scanner.py        JWT / session audit (WSTG-SESS-04)           ← v0.6
+    ├── open_redirect_scanner.py Open redirect (WSTG-CLIENT-04)            ← v0.6
+    ├── antibot_scanner.py    Challenge-wall fingerprint                   ← v0.7
+    ├── trust_header_scanner.py Proxy trust-header bypass (WSTG-ATHZ-02)   ← v0.7
+    ├── cve_probe_scanner.py  Read-only known-CVE probes                   ← v0.7
     ├── header_scanner.py     HTTP security header audit (WSTG-CONF-07)
     ├── http_methods_scanner.py HTTP method audit (WSTG-CONF-06)         ← v0.4
     ├── cors_scanner.py       CORS misconfiguration (WSTG-CLIENT-07)   ← v0.3
@@ -129,7 +166,7 @@ main.py
     ├── dirbust_scanner.py    directory enumeration (WSTG-CONF-05)     ← v0.3
     ├── cdn_bypass_scanner.py CDN/WAF bypass tests                     ← v0.3
     ├── nikto_scanner.py      nikto web server scan
-    └── report_generator.py   HTML + JSON + Markdown + SARIF + CSV      ← v0.5 CSV + CWE, v0.4 SARIF
+    └── report_generator.py   Client HTML + JSON + MD + SARIF + CSV        ← v0.7.1
 
 triage.py     manual finding verification workflow (export/apply)      ← v0.4
 scan_diff.py  compare two report.json runs for regressions
@@ -138,8 +175,9 @@ scan_diff.py  compare two report.json runs for regressions
 ## Module execution order
 
 ```
-recon → wayback → naabu → takeover → nuclei → xss → sqli → api_leak →
-graphql → header_check → http_methods → cors → tls → dirbust → cdn_bypass → nikto
+recon → wayback → naabu → takeover → antibot → nuclei → cve_probe → xss → sqli →
+api_leak → graphql → jwt → header_check → http_methods → open_redirect → cors →
+tls → dirbust → cdn_bypass → trust_header → nikto
 ```
 
 After each module completes, `resume.cfg` is updated. On `--resume`, completed

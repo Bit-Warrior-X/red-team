@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """
-RedScanner v0.5 — web vulnerability discovery orchestrator with a research-driven red-team plan.
+RedScanner v0.7.1 — web vulnerability discovery orchestrator with a research-driven red-team plan.
 
 Usage:
     python main.py --profile full
-    python main.py --profile header-only
+    python main.py --profile auth-security
+    python main.py --profile access-control
+    python main.py --profile known-cves
     python main.py --profile api-security
     python main.py --profile takeover-check
     python main.py --list-profiles
@@ -17,7 +19,7 @@ Usage:
 
 from __future__ import annotations
 
-__version__ = "0.5.0"
+__version__ = "0.7.1"
 
 # Severity ranking, most→least severe, used by --fail-on gating.
 SEVERITY_RANK = {"critical": 0, "high": 1, "medium": 2, "low": 3, "info": 4}
@@ -32,20 +34,25 @@ from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlparse
 
+from modules.antibot_scanner import AntiBotScanner
 from modules.api_leak_scanner import APILeakScanner
 from modules.cdn_bypass_scanner import CDNBypassScanner
 from modules.cors_scanner import CORSScanner
+from modules.cve_probe_scanner import CVEProbeScanner
 from modules.dirbust_scanner import DirbustScanner
+from modules.graphql_scanner import GraphQLScanner
 from modules.header_scanner import HeaderScanner
 from modules.http_methods_scanner import HTTPMethodsScanner
+from modules.jwt_scanner import JWTScanner
 from modules.naabu_scanner import NaabuScanner
 from modules.nikto_scanner import NiktoScanner
+from modules.open_redirect_scanner import OpenRedirectScanner
 from modules.recon import ReconEngine
 from modules.report_generator import ReportGenerator
 from modules.sqli_scanner import SQLiScanner
-from modules.graphql_scanner import GraphQLScanner
 from modules.subdomain_takeover_scanner import TakeoverScanner
 from modules.tls_scanner import TLSScanner
+from modules.trust_header_scanner import TrustHeaderScanner
 from modules.vuln_scanner import VulnScanner
 from modules.wayback_enricher import WaybackEnricher
 from modules.xss_scanner import XSSScanner
@@ -79,17 +86,22 @@ PROFILES: dict[str, list[str]] = {
         "wayback",
         "naabu",
         "takeover",
+        "antibot",
         "nuclei",
+        "cve_probe",
         "xss",
         "sqli",
         "api_leak",
         "graphql",
+        "jwt",
         "header_check",
         "http_methods",
+        "open_redirect",
         "cors",
         "tls",
         "dirbust",
         "cdn_bypass",
+        "trust_header",
         "nikto",
     ],
     "lite": ["recon", "nuclei", "xss", "sqli", "api_leak", "header_check"],
@@ -98,29 +110,35 @@ PROFILES: dict[str, list[str]] = {
         "wayback",
         "naabu",
         "takeover",
+        "antibot",
         "nuclei",
+        "cve_probe",
         "xss",
         "sqli",
         "api_leak",
         "graphql",
+        "jwt",
         "header_check",
         "http_methods",
+        "open_redirect",
         "cors",
         "tls",
         "dirbust",
         "cdn_bypass",
+        "trust_header",
         "nikto",
     ],
-    "web-hardening": ["recon", "header_check", "http_methods", "cors", "tls"],
+    "web-hardening": ["recon", "header_check", "http_methods", "cors", "tls", "trust_header"],
     "discovery": ["recon", "naabu", "dirbust"],
     "cdn-test": ["recon", "cors", "tls", "cdn_bypass", "header_check"],
-    # v0.5: API-focused surface (GraphQL + JS secret leaks) and a fast
-    # dangling-DNS / subdomain-takeover sweep over discovered subdomains.
-    "api-security": ["recon", "wayback", "graphql", "api_leak", "header_check"],
+    "api-security": ["recon", "wayback", "graphql", "jwt", "api_leak", "header_check"],
+    "auth-security": ["recon", "wayback", "jwt", "open_redirect", "header_check"],
+    "access-control": ["recon", "trust_header", "header_check"],
+    "known-cves": ["recon", "cve_probe"],
     "takeover-check": ["recon", "takeover"],
     "recon-only": ["recon"],
     "vuln-only": ["nuclei", "xss", "sqli"],
-    "quick": ["recon", "nuclei"],
+    "quick": ["recon", "antibot", "nuclei", "header_check"],
     "header-only": ["recon", "header_check"],
 }
 
@@ -130,17 +148,22 @@ MODULE_ORDER = [
     "wayback",
     "naabu",
     "takeover",
+    "antibot",
     "nuclei",
+    "cve_probe",
     "xss",
     "sqli",
     "api_leak",
     "graphql",
+    "jwt",
     "header_check",
     "http_methods",
+    "open_redirect",
     "cors",
     "tls",
     "dirbust",
     "cdn_bypass",
+    "trust_header",
     "nikto",
 ]
 
@@ -361,6 +384,39 @@ class RedScanner:
             log.info("GraphQL scan reported %s findings", len(vulns))
             return
 
+        if name == "jwt":
+            log.info("=" * 60)
+            log.info("PHASE: JWT / session token audit (WSTG-SESS-04)")
+            log.info("=" * 60)
+            vulns = await JWTScanner(self.config).run(self._deep_targets())
+            self.results.vulnerabilities.extend(vulns)
+            self.results.modules_run.append("jwt")
+            self.db.save_vulns(self.scan_id, vulns, module="jwt")
+            log.info("JWT scanner reported %s findings", len(vulns))
+            return
+
+        if name == "antibot":
+            log.info("=" * 60)
+            log.info("PHASE: Anti-bot / challenge-wall fingerprint (WSTG-INFO-08)")
+            log.info("=" * 60)
+            vulns = await AntiBotScanner(self.config).run(self._get_host_root_targets())
+            self.results.vulnerabilities.extend(vulns)
+            self.results.modules_run.append("antibot")
+            self.db.save_vulns(self.scan_id, vulns, module="antibot")
+            log.info("Anti-bot scanner reported %s findings", len(vulns))
+            return
+
+        if name == "cve_probe":
+            log.info("=" * 60)
+            log.info("PHASE: Known-CVE read-only probes (CISA KEV)")
+            log.info("=" * 60)
+            vulns = await CVEProbeScanner(self.config).run(self._get_host_root_targets())
+            self.results.vulnerabilities.extend(vulns)
+            self.results.modules_run.append("cve_probe")
+            self.db.save_vulns(self.scan_id, vulns, module="cve_probe")
+            log.info("CVE probe scanner reported %s findings", len(vulns))
+            return
+
         if name == "header_check":
             log.info("=" * 60)
             log.info("PHASE: HTTP Security Headers (curl HEAD)")
@@ -385,6 +441,17 @@ class RedScanner:
             self.results.vulnerabilities.extend(vulns)
             self.results.modules_run.append("http_methods")
             self.db.save_vulns(self.scan_id, vulns, module="http_methods")
+            return
+
+        if name == "open_redirect":
+            log.info("=" * 60)
+            log.info("PHASE: Open redirect audit (WSTG-CLIENT-04)")
+            log.info("=" * 60)
+            vulns = await OpenRedirectScanner(self.config).run(self._deep_targets())
+            self.results.vulnerabilities.extend(vulns)
+            self.results.modules_run.append("open_redirect")
+            self.db.save_vulns(self.scan_id, vulns, module="open_redirect")
+            log.info("Open redirect scanner reported %s findings", len(vulns))
             return
 
         if name == "cors":
@@ -438,6 +505,17 @@ class RedScanner:
             self.results.vulnerabilities.extend(vulns)
             self.results.modules_run.append("cdn_bypass")
             self.db.save_vulns(self.scan_id, vulns, module="cdn_bypass")
+            return
+
+        if name == "trust_header":
+            log.info("=" * 60)
+            log.info("PHASE: Proxy trust-header bypass (WSTG-ATHZ-02)")
+            log.info("=" * 60)
+            vulns = await TrustHeaderScanner(self.config).run(self._get_host_root_targets())
+            self.results.vulnerabilities.extend(vulns)
+            self.results.modules_run.append("trust_header")
+            self.db.save_vulns(self.scan_id, vulns, module="trust_header")
+            log.info("Trust-header scanner reported %s findings", len(vulns))
             return
 
         if name == "nikto":
@@ -702,12 +780,12 @@ def parse_args():
     p.add_argument("--timeout", default=30, type=int, help="HTTP/tool timeout (seconds)")
     p.add_argument("--rate-limit", default=50, type=int, help="Nuclei requests/sec")
     p.add_argument("--list-profiles", action="store_true", help="List profiles and exit")
-    p.add_argument("--max-wayback", type=int, default=500, help="Cap historical URLs")
+    p.add_argument("--max-wayback", type=int, default=200, help="Cap historical URLs")
     p.add_argument(
         "--max-deep",
         type=int,
-        default=25,
-        help="Max URLs for dalfox, sqlmap, api_leak, dirbust (nuclei uses full list)",
+        default=12,
+        help="Max URLs for dalfox, sqlmap, api_leak, dirbust, jwt, open_redirect (nuclei uses full list)",
     )
     p.add_argument(
         "--strict-domain",

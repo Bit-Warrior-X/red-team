@@ -1,0 +1,156 @@
+Day1.
+JWT harvesting — finally
+JWT testing has been sitting in the manual phase of red_plan since forever. Started automating the boring half in modules/jwt_scanner.py. curl -i each URL, regex for the eyJ….….… shape, base64url decode header/payload with stdlib. No new packages. Added alg:none (header read) and the weak-key check: recompute HMAC against a short list of framework example secrets and compare_digest. HS only.
+
+Result:
+- Tokens from Set-Cookie and body JSON; middle segment must be real JSON or we ignore it.
+- alg:none → high / CWE-347; default secret → high / CWE-321 with the key name in evidence. Real random key → clean.
+
+Analytics:
+- Offline on purpose. Decode ≠ crack. Tiny secret list — not a cracker. If it hits, rotate the key.
+
+
+Day2.
+Expiry, claims, and a dumb bug
+No exp → medium. Lifetime over a year → low. Claims named like password/secret/ssn → low. Hit a bug while testing: `iat = get("iat") or get("nbf")` treated iat=0 as missing and skipped the lifetime check. Switched to `is None`. Wired jwt into main — dispatch on _deep_targets, MODULE_ORDER after graphql, profiles full / red-team / api-security + new auth-security. Updated red_plan.json in the same pass.
+
+Result:
+- Severities on the same _CVSS table. iat=0 fixed.
+- --list-profiles looks right; module actually runs.
+
+Analytics:
+- 0-is-falsy again. Plan profiles overwrite code defaults — both places or it didn't happen (learned that in August).
+
+
+Day3.
+Open redirect — candidates + Location confirm
+modules/open_redirect_scanner.py. Swap next/url/return/redirect_uri/… for an example.com canary; also append common params on the path root. Dedup by path+param. Finding only on a real 3xx whose Location host is the canary (curl -i, no -L). Body reflection doesn't count. Wired after http_methods.
+
+Result:
+- ~20 param names. Absolute and //example.com pass; same-host / relative don't.
+- medium / CWE-601.
+
+Analytics:
+- Open redirect alone is boring; with phishing or OAuth allow-lists it isn't. Following with -L would hide whether we left the origin.
+
+
+Day4.
+Reports, plan phase, offline tests
+cwe_id was already on the model from September, so jwt/redirect findings just show up in json/csv/sarif — no schema change. Wrote the October manual phase (auth-security sweep + by-hand confirm steps) and PortSwigger/WSTG refs. Ran offline matrix: alg:none, default HS256, strong key quiet, long lifetime + sensitive claim (incl. iat=0). Redirect matcher ok. Live host should be clean.
+
+Result:
+- Auth findings carry CWE in csv. Plan validates.
+- Offline matrix green; auth-security imports and dispatches.
+
+Analytics:
+- Scanner flags, human forges/claims. Clean-on-live is the bar — noise kills trust.
+
+
+Day5.
+v0.6.0 docs + ship
+Version bump, README "What's new in v0.6", tree + order, auth-security example. py_compile.
+
+Result:
+- Docs match the code. full was 18 modules at this point.
+
+Analytics:
+- Tooling side for auth done. Confirmations stay manual in the plan.
+
+
+Day6.
+Anubis + antibot fingerprint
+Been seeing Anubis (TecharoHQ) in front of targets more often. Read the project, wrote antibot_scanner.py — fingerprint Anubis / Cloudflare "Just a moment…" / generic PoW walls from body/headers/cookies. Grab Anubis version off the deny page if present. Don't solve challenges, don't hit the honeypot path.
+
+Result:
+- antibot_challenge_wall (info) + antibot_version_disclosure (low) when version leaks.
+
+Analytics:
+- Recon context, not an app vuln. If you're scanning a challenge page thinking it's the app, the rest of the run is garbage — ask for an allow-list.
+
+
+Day7.
+Trust headers — URL override
+Anubis advisories were basically "client can set X-Original-URI / X-Real-IP". Classic proxy ACL bypass. trust_header_scanner.py: find 401/403 paths, prove the backend eats the override header (point at a fake path — response should change), then see if a denied path becomes reachable.
+
+Result:
+- access_control_bypass_header, high, CWE-290.
+
+Analytics:
+- Without the fake-path check you just flag every site that 200s /. That confirm is the whole module.
+
+
+Day8.
+Trust headers — IP spoof + wire-up
+X-Forwarded-For / X-Real-IP / etc = 127.0.0.1 on a path that was 403. 2xx = bypass. Left Host-header stuff to cdn_bypass on purpose. Wired into full / red-team / web-hardening + access-control profile.
+
+Result:
+- ip_trust_header_bypass high. Mock vuln fires both; clean host stays quiet.
+
+Analytics:
+- Two modules yelling about the same header is worse than one. Split the jobs.
+
+
+Day9.
+CVE probe — research + module
+Grabbed paths/matchers from nuclei templates for KEV stuff we care about (Apache 41773, Citrix 19781, F5 5902, Fortinet 13379, PHPUnit 9841). Read-only GET indicators in; RCE/POST half out. Built cve_probe_scanner.py. curl --path-as-is or the ../ and ..; sequences die before they hit the server (almost shipped without that). PHPUnit exposure-only with a soft-404 guard.
+
+Result:
+- Mock host: probes fire with right cve_id/CWE. Clean host: 0. No eval/RCE payloads.
+
+Analytics:
+- We already run nuclei — this is a small local confirm pass we control. Forgot --path-as-is once in a draft and every traversal "worked" as a 404.
+
+
+Day10.
+Wire cve_probe, bump 0.7.0, matrix
+After nuclei in MODULE_ORDER. known-cves profile. red_plan + README in both profile places. full → 21 modules. Offline matrix on antibot / trust_header / cve_probe; py_compile + import check.
+
+Result:
+- --list-profiles shows the three new modules. Offline green.
+
+Analytics:
+- Still almost edited only main.py. Caught it. Live confirmations are the curl one-liners in the plan.
+
+
+Day11.
+Full runs too slow
+Wasn't really the October curl modules. sqlmap crawl=2 @ 300s and nikto chewing hosts forever. Cut max_deep to 12, wayback to 200, sqlmap crawl=0 / 120s, nikto 60s, testssl 120s. asyncio semaphores on the October modules so they don't walk hosts one by one.
+
+Result:
+- Same modules, shorter wall clock. Can still raise --max-deep for a long run.
+
+Analytics:
+- Cap the expensive tools first. Parallelizing curl helped but wasn't the main drag.
+
+
+Day12.
+Tightened the October modules
+More JWT default secrets, kid/jku/x5u checks. Redirect: cap candidates at 40, run concurrent, try // canary too. Antibot: Imperva/Akamai/DataDome/AWS WAF. Trust: concurrent baselines. CVE: Pulse + Actuator /env. Still evidence-gated. Wiring checked in main + red_plan.
+
+Result:
+- Broader, not louder (hopefully).
+
+Analytics:
+- Easy to add checks that just spam the report. Didn't add anything without a confirmable signal.
+
+
+Day13.
+report.html was ugly
+Rewrote it so it looks like something you'd hand a client. Classification banner, exec summary with a risk posture line, finding cards (F-001…) with CWE/CVE/evidence/remediation, severity filters, attack surface in <details>, methodology at the bottom. JSON/SARIF/CSV left alone for triage/CI.
+
+Result:
+- Smoke-generated a fake report — reads ok.
+
+Analytics:
+- Old HTML was a dark table dump. Fine for us, bad for stakeholders.
+
+
+Day14.
+v0.7.1 ship + October wrap
+Version 0.7.1 across main + report_generator. Updated October.txt and the plan phase. Spot-checked --list-profiles (21-module full, auth-security / access-control / known-cves) and py_compile on the October modules.
+
+Result:
+- Docs/logs match the tree. Auth + antibot + trust + CVE + faster pipeline + client report all in.
+
+Analytics:
+- Month closed on tooling. Manual confirmations (forge JWT, curl -sI redirect, trust-header bypass, CVE RCE) stay in the plan where they belong.

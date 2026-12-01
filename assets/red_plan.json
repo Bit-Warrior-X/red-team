@@ -1,6 +1,6 @@
 {
   "title": "Red team engagement plan",
-  "description": "RedScanner v0.5.0 — GraphQL introspection audit (WSTG-APIT-01), subdomain-takeover / dangling-DNS detection (WSTG-CONF-10), CWE mapping + CSV export, plus v0.4 triage.py verification, HTTP method audit, CORS/TLS/dirbust/CDN/header modules, SARIF export and --fail-on CI gating. Resume: python main.py --resume. Multi-target: --target-file targets.txt.",
+  "description": "RedScanner v0.7.1 — JWT/session audit (WSTG-SESS-04), open redirect (WSTG-CLIENT-04), anti-bot fingerprint, proxy trust-header bypass (WSTG-ATHZ-02), read-only CVE probes, client-ready HTML deliverable, tightened scan timeouts. Resume: python main.py --resume. Multi-target: --target-file targets.txt.",
   "domain": "freetodolist.com",
   "base_url": "https://freetodolist.com/",
   "cdn_origin_ip": "38.60.218.193",
@@ -17,23 +17,39 @@
     "NIST SP 800-115 — Technical Guide for Security Testing"
   ],
   "profiles": {
-    "full": ["recon", "wayback", "naabu", "takeover", "nuclei", "xss", "sqli", "api_leak", "graphql", "header_check", "http_methods", "cors", "tls", "dirbust", "cdn_bypass", "nikto"],
+    "full": ["recon", "wayback", "naabu", "takeover", "antibot", "nuclei", "cve_probe", "xss", "sqli", "api_leak", "graphql", "jwt", "header_check", "http_methods", "open_redirect", "cors", "tls", "dirbust", "cdn_bypass", "trust_header", "nikto"],
     "lite": ["recon", "nuclei", "xss", "sqli", "api_leak", "header_check"],
-    "red-team": ["recon", "wayback", "naabu", "takeover", "nuclei", "xss", "sqli", "api_leak", "graphql", "header_check", "http_methods", "cors", "tls", "dirbust", "cdn_bypass", "nikto"],
-    "web-hardening": ["recon", "header_check", "http_methods", "cors", "tls"],
+    "red-team": ["recon", "wayback", "naabu", "takeover", "antibot", "nuclei", "cve_probe", "xss", "sqli", "api_leak", "graphql", "jwt", "header_check", "http_methods", "open_redirect", "cors", "tls", "dirbust", "cdn_bypass", "trust_header", "nikto"],
+    "web-hardening": ["recon", "header_check", "http_methods", "cors", "tls", "trust_header"],
     "discovery": ["recon", "naabu", "dirbust"],
     "cdn-test": ["recon", "cors", "tls", "cdn_bypass", "header_check"],
-    "api-security": ["recon", "wayback", "graphql", "api_leak", "header_check"],
+    "api-security": ["recon", "wayback", "graphql", "jwt", "api_leak", "header_check"],
+    "auth-security": ["recon", "wayback", "jwt", "open_redirect", "header_check"],
+    "access-control": ["recon", "trust_header", "header_check"],
+    "known-cves": ["recon", "cve_probe"],
     "takeover-check": ["recon", "takeover"],
     "attack-surface": ["recon", "wayback", "naabu", "nuclei"],
     "recon-only": ["recon"],
     "vuln-only": ["nuclei", "xss", "sqli"],
-    "quick": ["recon", "nuclei"],
+    "quick": ["recon", "antibot", "nuclei", "header_check"],
     "osint-prep": ["recon", "wayback"],
     "april-vuln": ["recon", "wayback", "nuclei", "xss", "sqli", "api_leak", "header_check"],
     "header-only": ["recon", "header_check"]
   },
   "manual_phases": [
+    {
+      "name": "October / November — RedScanner v0.7.1 (auth, antibot, trust headers, CVE probes, report)",
+      "tasks": [
+        "Auth sweep: python main.py --profile auth-security (jwt + open_redirect + headers)",
+        "Confirm jwt_alg_none / jwt_weak_secret manually in an authorised session before client reporting",
+        "Confirm open_redirect: curl -sI 'https://<host>/<path>?<param>=https://example.com/' and check Location leaves origin",
+        "Access-control: python main.py --profile access-control (trust_header); confirm any bypass with the same header by hand",
+        "Known CVEs: python main.py --profile known-cves — read-only indicators only; RCE confirmation is manual with written authorisation",
+        "If antibot_challenge_wall fires, request an allow-list entry before trusting a clean full-run result",
+        "Deliverable: open report.html — executive summary + finding cards for client handoff; triage via report.csv / triage.py",
+        "Full pipeline: python main.py --profile full (21 modules; tighter timeouts for sqlmap/nikto/testssl)"
+      ]
+    },
     {
       "name": "September — RedScanner v0.5 (GraphQL + subdomain takeover + CWE/CSV)",
       "tasks": [
@@ -135,6 +151,12 @@
     "https://portswigger.net/web-security/graphql",
     "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/12-API_Testing/01-Testing_GraphQL",
     "https://github.com/EdOverflow/can-i-take-over-xyz",
-    "https://cwe.mitre.org/"
+    "https://cwe.mitre.org/",
+    "https://portswigger.net/web-security/jwt",
+    "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/06-Session_Management_Testing/04-Testing_for_Session_Management_Schema",
+    "https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html",
+    "https://github.com/TecharoHQ/anubis",
+    "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+    "https://github.com/projectdiscovery/nuclei-templates"
   ]
 }

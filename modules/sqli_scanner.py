@@ -23,10 +23,12 @@ class SQLiScanner:
         for target in targets:
             result = await run_tool(
                 [self.config.sqlmap_path, "-u", target,
-                 "--batch", "--smart", "--level", "2", "--risk", "1",
+                 "--batch", "--smart", "--level", "1", "--risk", "1",
+                 "--technique=BEUST",
                  "--output-dir", str(self.config.output_dir / "sqlmap"),
-                 "--forms", "--crawl=2"],
-                timeout=300,
+                 "--forms", "--crawl=0",
+                 "--time-sec=5"],
+                timeout=120,
             )
 
             stdout = result["stdout"]
