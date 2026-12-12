@@ -14,14 +14,20 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import re
+from pathlib import Path
 
 from core.config import ScanConfig
 from core.models import Vulnerability
 from core.tool_runner import run_tool
 
 log = logging.getLogger("redscanner")
+
+# Extra CVE checks are loaded from here at runtime so the catalog can grow
+# without code changes. Same schema as the built-in _CVE_CHECKS entries.
+_EXTERNAL_CATALOG = Path(__file__).resolve().parent.parent / "assets" / "cve_probes.json"
 
 _CVE_CHECKS: list[dict] = [
     {
@@ -120,6 +126,8 @@ class CVEProbeScanner:
 
     def __init__(self, config: ScanConfig):
         self.config = config
+        # Built-in checks plus any validated entries from assets/cve_probes.json.
+        self.checks = list(_CVE_CHECKS) + _load_external_checks()
 
     async def run(self, targets: list[str]) -> list[Vulnerability]:
         seen: set[str] = set()
@@ -145,7 +153,7 @@ class CVEProbeScanner:
             async with sem:
                 return await self._run_check(base, check)
 
-        results = await asyncio.gather(*[_one(c) for c in _CVE_CHECKS], return_exceptions=True)
+        results = await asyncio.gather(*[_one(c) for c in self.checks], return_exceptions=True)
         vulns: list[Vulnerability] = []
         for r in results:
             if isinstance(r, Exception) or r is None:
@@ -155,6 +163,9 @@ class CVEProbeScanner:
 
     async def _run_check(self, base: str, check: dict) -> Vulnerability | None:
         pattern = re.compile(check["match"]) if check.get("match") else None
+        # match_all: every pattern in the list must be present (e.g. CVE-2020-3452
+        # requires two distinct file-content markers to confirm the LFI).
+        all_patterns = [re.compile(p) for p in check.get("match_all", [])]
         for path in check["paths"]:
             status, body = await self._fetch(f"{base}{path}")
             if status is None:
@@ -165,10 +176,18 @@ class CVEProbeScanner:
                 continue
 
             if check.get("exposure_only"):
-                if status == 200 and not _looks_like_catchall(body):
+                # Endpoint-reachability signal: the configured status (default 200)
+                # on a page that isn't an obvious soft-404 / catch-all.
+                want = req_status if req_status is not None else 200
+                if status == want and not _looks_like_catchall(body):
                     return self._finding(base, path, check, status,
                                          f"GET {path} → HTTP {status} (endpoint reachable)")
                 continue
+
+            if all_patterns and all(p.search(body) for p in all_patterns):
+                snippet = _first_match_snippet(all_patterns[0], body)
+                return self._finding(base, path, check, status,
+                                     f"GET {path} → HTTP {status}; matched '{snippet}' (+{len(all_patterns) - 1} more)")
 
             if pattern is not None and pattern.search(body):
                 snippet = _first_match_snippet(pattern, body)
@@ -245,3 +264,62 @@ def _first_match_snippet(pattern: re.Pattern, body: str, width: int = 60) -> str
         return ""
     text = m.group(0)
     return (text[:width] + "…") if len(text) > width else text
+
+
+def _load_external_checks() -> list[dict]:
+    """Load + validate extra CVE checks from assets/cve_probes.json.
+
+    Missing file is fine (returns []). A malformed file or a bad entry is logged
+    and skipped rather than crashing the scan — the built-in checks always run.
+    """
+    if not _EXTERNAL_CATALOG.is_file():
+        return []
+    try:
+        raw = json.loads(_EXTERNAL_CATALOG.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError) as e:
+        log.warning("cve_probe: could not read %s (%s) — using built-in checks only", _EXTERNAL_CATALOG.name, e)
+        return []
+
+    entries = raw.get("checks", raw) if isinstance(raw, dict) else raw
+    if not isinstance(entries, list):
+        log.warning("cve_probe: %s has no 'checks' list — ignoring", _EXTERNAL_CATALOG.name)
+        return []
+
+    valid: list[dict] = []
+    for i, entry in enumerate(entries):
+        ok, why = _validate_check(entry)
+        if ok:
+            valid.append(entry)
+        else:
+            log.warning("cve_probe: skipping external check #%s (%s)", i, why)
+    if valid:
+        log.info("cve_probe: loaded %s external check(s) from %s", len(valid), _EXTERNAL_CATALOG.name)
+    return valid
+
+
+def _validate_check(entry: object) -> tuple[bool, str]:
+    """A check needs paths + severity + cvss + (a matcher or exposure_only), and
+    every regex it carries must compile."""
+    if not isinstance(entry, dict):
+        return False, "not an object"
+    paths = entry.get("paths")
+    if not isinstance(paths, list) or not all(isinstance(p, str) for p in paths) or not paths:
+        return False, "missing/invalid 'paths'"
+    if entry.get("severity") not in {"critical", "high", "medium", "low", "info"}:
+        return False, "missing/invalid 'severity'"
+    if not isinstance(entry.get("cvss"), (int, float)):
+        return False, "missing/invalid 'cvss'"
+    if not (entry.get("match") or entry.get("match_all") or entry.get("exposure_only")):
+        return False, "no matcher (need match, match_all or exposure_only)"
+    try:
+        if entry.get("match"):
+            re.compile(entry["match"])
+        for p in entry.get("match_all", []):
+            re.compile(p)
+    except re.error as e:
+        return False, f"bad regex ({e})"
+    # Normalise required fields the finding builder reads.
+    entry.setdefault("cwe", "")
+    entry.setdefault("remediation", "")
+    entry.setdefault("name", entry.get("cve", "known CVE"))
+    return True, ""

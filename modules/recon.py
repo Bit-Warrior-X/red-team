@@ -54,9 +54,12 @@ class ReconEngine:
         return assets
 
     async def _subfinder(self) -> set[str]:
+        # Drop -all: it hits every passive source and routinely burns the full
+        # timeout on flaky providers. Default sources are enough for a full run.
         result = await run_tool(
-            [self.config.subfinder_path, "-d", self.config.target, "-silent", "-all"],
-            timeout=120,
+            [self.config.subfinder_path, "-d", self.config.target, "-silent",
+             "-timeout", "30"],
+            timeout=60,
         )
         subs = set()
         for line in result["stdout"].strip().split("\n"):
@@ -80,7 +83,8 @@ class ReconEngine:
             return set()
         result = await run_tool(
             [self.config.assetfinder_path, self.config.target],
-            timeout=90,
+            timeout=30,
+            quiet=True,
         )
         found = set()
         for line in result["stdout"].strip().split("\n"):
@@ -98,8 +102,9 @@ class ReconEngine:
 
         result = await run_tool(
             [self.config.httpx_path, "-l", input_file, "-json",
-             "-status-code", "-title", "-tech-detect", "-silent"],
-            timeout=180,
+             "-status-code", "-title", "-tech-detect", "-silent",
+             "-timeout", "5", "-threads", str(max(25, self.config.threads))],
+            timeout=90,
             parse_json_lines=True,
         )
 
@@ -130,8 +135,10 @@ class ReconEngine:
         return assets
 
     async def _xcrawl3r(self, urls: list[str]) -> list[str]:
+        # Prefer the engagement base URL / first few alive hosts; depth=1.
+        seeds = urls[:3]
         all_urls = await xcrawl3r_or_fallback_pages(
-            urls, self.config.xcrawl3r_path, depth=None
+            seeds, self.config.xcrawl3r_path, depth=1
         )
         crawled_file = self.output_dir / "crawled_urls.txt"
         crawled_file.write_text("\n".join(sorted(set(all_urls))))

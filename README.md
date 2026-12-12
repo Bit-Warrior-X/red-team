@@ -1,14 +1,73 @@
-# RedScanner v0.7.1
+# RedScanner v0.9.0
 
 Async Python security orchestrator for web application and CDN red team engagements.
 Chains external recon/vuln tools into a single pipeline with structured JSON, HTML,
 Markdown, SARIF, and CSV output.
 
+## What's new in v0.9.0
+
+Framework/CMS-aware: know the stack (PHP, WordPress, Drupal, Laravel, Symfony,
+React, Next.js, …), then look for the bugs that stack actually ships.
+
+| Feature | Details |
+|---------|---------|
+| Tech fingerprint + version disclosure | `tech_fingerprint` — turns stack detection into findings: `software_version_disclosure` (low, **CWE-200**) for `Server` / `X-Powered-By` / `X-Generator` / `<meta generator>` version banners, plus a `technology_detected` summary (WordPress/Drupal/Joomla/Laravel/Symfony/React/Next.js/Vue/Angular/PHP/ASP.NET) to target follow-ups |
+| React / Next JS exposure | `js_secrets` — pulls same-origin bundles and flags **`source_map_exposed`** (medium, **CWE-540** — a fetchable `.map` reconstructs the original source), **`firebase_config_exposed`** (low), and **`client_env_secret`** (medium — a `REACT_APP_*`/`NEXT_PUBLIC_*`/`VITE_*` var named like a secret, baked into the bundle). Complements `api_leak`'s generic key regexes |
+| Next.js middleware bypass | `trust_header` adds **CVE-2025-29927** — a spoofed `x-middleware-subrequest` header that skips Next.js middleware auth. `nextjs_middleware_bypass` (high, **CWE-285**), evidence-first: a denied path that becomes reachable with the header |
+| PHP / CMS CVE catalog (+10) | `assets/cve_probes.json` gains read-only exposure checks: Laravel `.env` / Ignition, Symfony profiler, phpinfo, phpMyAdmin, Adminer, WordPress user-enum / debug.log, Drupal version, PHP-CGI source disclosure (CVE-2012-1823). `match_all` requires every marker |
+| New profiles | `php-stack` (`recon, tech_fingerprint, cve_probe, header_check`); `js-recon` (`recon, tech_fingerprint, js_secrets, api_leak`); both new modules fold into `full` / `red-team` (now **24 modules**) |
+
+```bash
+python main.py --profile php-stack          # PHP/CMS fingerprint + CVE catalog
+python main.py --profile js-recon           # React/Next bundle & source-map exposure
+python main.py --profile full               # 24 modules
+```
+
+## What's new in v0.8.0
+
+| Feature | Details |
+|---------|---------|
+| SSRF — cloud metadata | OWASP WSTG-INPV-19 — `ssrf` module points URL-ish parameters (`url`, `redirect`, `image`, `dest`, …) at AWS/GCP/Azure/Alibaba instance-metadata endpoints and confirms via **metadata content in the response** (`ami-id`, `iam/security-credentials`, GCP `Metadata-Flavor`, Azure compute JSON). A reflected payload never matches — canary is stripped before matching. `ssrf_cloud_metadata`, **CWE-918**: critical when live credentials come back, otherwise high |
+| Expanded CVE catalog | `cve_probe` gains **CVE-2020-3452** (Cisco ASA/FTD WebVPN file read, dual-marker) and **CVE-2021-21972** (VMware vCenter endpoint). WebLogic CVE-2020-14882 was evaluated and **left out** — its detection needs an OAST callback, which breaks the read-only rule |
+| Externalised CVE definitions | Extra checks load from `assets/cve_probes.json` and merge with the built-ins — add a CVE by editing JSON, no code change. Entries are validated (paths/severity/cvss/matcher, regex compiles); a bad entry is logged and skipped. New `match_all` matcher requires every marker to be present |
+| New profiles | `ssrf-check` (`recon, wayback, ssrf`); `ssrf` + the two CVEs fold into `full` / `red-team` (now **22 modules**) |
+
+```bash
+python main.py --profile ssrf-check         # cloud-metadata SSRF
+python main.py --profile known-cves         # read-only CVE probes (+Cisco/vCenter)
+python main.py --profile full               # 22 modules
+```
+
+### SSRF (`ssrf`)
+
+Evidence-first and infrastructure-free: no Burp Collaborator / OAST needed. The
+module only reports when the **content** of a metadata endpoint appears in the
+response, so a parameter that merely echoes the URL back is not a finding.
+Confirm by hand with
+`curl -s 'https://<host>/<path>?url=http://169.254.169.254/latest/meta-data/'`.
+A `critical` finding means instance-role credentials were returned — rotate them
+and enable IMDSv2 before the code fix lands.
+
+### Adding a CVE (`assets/cve_probes.json`)
+
+```json
+{ "checks": [ {
+  "cve": "CVE-2020-3452", "cwe": "CWE-22", "severity": "high", "cvss": 7.5,
+  "name": "Cisco ASA/FTD WebVPN path traversal",
+  "paths": ["/+CSCOT+/translation-table?...lang=../"],
+  "match_all": ["INTERNAL_PASSWORD_ENABLED", "CONF_VIRTUAL_KEYBOARD"],
+  "remediation": "Apply the fixed ASA/FTD release."
+} ] }
+```
+
+Keep entries **read-only** (a benign GET confirming a file read / exposed
+endpoint). Do not add active RCE/OAST payloads.
+
 ## What's new in v0.7.1
 
 | Feature | Details |
 |---------|---------|
-| Speed | Default `max_deep=12`, `max_wayback=200`; sqlmap 120s / crawl=0; nikto 60s; testssl 120s; October modules run concurrently |
+| Speed | Default `max_deep=5`, `max_wayback=50`; wayback capped to 3 hosts / 25s; sqlmap ≤3 URLs / 45s; nikto 30s; testssl `--fast` 50s; dirbust 60s; nuclei 180s |
 | Client HTML | `report.html` is a confidential red-team deliverable — executive summary, risk posture, F-NNN finding cards (CWE/CVE/evidence/remediation), collapsible attack surface, methodology |
 | JWT / open redirect enhancements | More default secrets; `kid` / `jku` / `x5u` hygiene; capped concurrent redirect probes with multiple canary encodings |
 | Anti-bot / trust / CVE | Imperva/Akamai/DataDome/AWS WAF fingerprints; Pulse Secure + Actuator probes; concurrent trust-header baselines |
@@ -156,9 +215,12 @@ main.py
     ├── graphql_scanner.py    GraphQL introspection audit (WSTG-APIT-01)   ← v0.5
     ├── jwt_scanner.py        JWT / session audit (WSTG-SESS-04)           ← v0.6
     ├── open_redirect_scanner.py Open redirect (WSTG-CLIENT-04)            ← v0.6
+    ├── ssrf_scanner.py       SSRF — cloud metadata (WSTG-INPV-19, CWE-918) ← v0.8
+    ├── tech_fingerprint_scanner.py Stack fingerprint + version disclosure ← v0.9
+    ├── js_secrets_scanner.py React/Next source-map & config exposure      ← v0.9
     ├── antibot_scanner.py    Challenge-wall fingerprint                   ← v0.7
-    ├── trust_header_scanner.py Proxy trust-header bypass (WSTG-ATHZ-02)   ← v0.7
-    ├── cve_probe_scanner.py  Read-only known-CVE probes                   ← v0.7
+    ├── trust_header_scanner.py Proxy trust-header bypass + Next.js bypass ← v0.7/0.9
+    ├── cve_probe_scanner.py  Read-only known-CVE probes (+cve_probes.json) ← v0.7/0.8
     ├── header_scanner.py     HTTP security header audit (WSTG-CONF-07)
     ├── http_methods_scanner.py HTTP method audit (WSTG-CONF-06)         ← v0.4
     ├── cors_scanner.py       CORS misconfiguration (WSTG-CLIENT-07)   ← v0.3
@@ -175,9 +237,10 @@ scan_diff.py  compare two report.json runs for regressions
 ## Module execution order
 
 ```
-recon → wayback → naabu → takeover → antibot → nuclei → cve_probe → xss → sqli →
-api_leak → graphql → jwt → header_check → http_methods → open_redirect → cors →
-tls → dirbust → cdn_bypass → trust_header → nikto
+recon → wayback → naabu → takeover → antibot → tech_fingerprint → nuclei →
+cve_probe → xss → sqli → api_leak → js_secrets → graphql → jwt → header_check →
+http_methods → open_redirect → ssrf → cors → tls → dirbust → cdn_bypass →
+trust_header → nikto
 ```
 
 After each module completes, `resume.cfg` is updated. On `--resume`, completed

@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """
-RedScanner v0.7.1 — web vulnerability discovery orchestrator with a research-driven red-team plan.
+RedScanner v0.9.0 — web vulnerability discovery orchestrator with a research-driven red-team plan.
 
 Usage:
     python main.py --profile full
     python main.py --profile auth-security
     python main.py --profile access-control
     python main.py --profile known-cves
+    python main.py --profile ssrf-check
+    python main.py --profile php-stack
+    python main.py --profile js-recon
     python main.py --profile api-security
     python main.py --profile takeover-check
     python main.py --list-profiles
@@ -19,7 +22,7 @@ Usage:
 
 from __future__ import annotations
 
-__version__ = "0.7.1"
+__version__ = "0.9.0"
 
 # Severity ranking, most→least severe, used by --fail-on gating.
 SEVERITY_RANK = {"critical": 0, "high": 1, "medium": 2, "low": 3, "info": 4}
@@ -43,6 +46,7 @@ from modules.dirbust_scanner import DirbustScanner
 from modules.graphql_scanner import GraphQLScanner
 from modules.header_scanner import HeaderScanner
 from modules.http_methods_scanner import HTTPMethodsScanner
+from modules.js_secrets_scanner import JSSecretsScanner
 from modules.jwt_scanner import JWTScanner
 from modules.naabu_scanner import NaabuScanner
 from modules.nikto_scanner import NiktoScanner
@@ -50,7 +54,9 @@ from modules.open_redirect_scanner import OpenRedirectScanner
 from modules.recon import ReconEngine
 from modules.report_generator import ReportGenerator
 from modules.sqli_scanner import SQLiScanner
+from modules.ssrf_scanner import SSRFScanner
 from modules.subdomain_takeover_scanner import TakeoverScanner
+from modules.tech_fingerprint_scanner import TechFingerprintScanner
 from modules.tls_scanner import TLSScanner
 from modules.trust_header_scanner import TrustHeaderScanner
 from modules.vuln_scanner import VulnScanner
@@ -87,16 +93,19 @@ PROFILES: dict[str, list[str]] = {
         "naabu",
         "takeover",
         "antibot",
+        "tech_fingerprint",
         "nuclei",
         "cve_probe",
         "xss",
         "sqli",
         "api_leak",
+        "js_secrets",
         "graphql",
         "jwt",
         "header_check",
         "http_methods",
         "open_redirect",
+        "ssrf",
         "cors",
         "tls",
         "dirbust",
@@ -111,16 +120,19 @@ PROFILES: dict[str, list[str]] = {
         "naabu",
         "takeover",
         "antibot",
+        "tech_fingerprint",
         "nuclei",
         "cve_probe",
         "xss",
         "sqli",
         "api_leak",
+        "js_secrets",
         "graphql",
         "jwt",
         "header_check",
         "http_methods",
         "open_redirect",
+        "ssrf",
         "cors",
         "tls",
         "dirbust",
@@ -135,6 +147,11 @@ PROFILES: dict[str, list[str]] = {
     "auth-security": ["recon", "wayback", "jwt", "open_redirect", "header_check"],
     "access-control": ["recon", "trust_header", "header_check"],
     "known-cves": ["recon", "cve_probe"],
+    # v0.8: SSRF-prone URL params → cloud instance metadata (CWE-918).
+    "ssrf-check": ["recon", "wayback", "ssrf"],
+    # v0.9: framework/CMS-aware surface.
+    "php-stack": ["recon", "tech_fingerprint", "cve_probe", "header_check"],
+    "js-recon": ["recon", "tech_fingerprint", "js_secrets", "api_leak"],
     "takeover-check": ["recon", "takeover"],
     "recon-only": ["recon"],
     "vuln-only": ["nuclei", "xss", "sqli"],
@@ -149,16 +166,19 @@ MODULE_ORDER = [
     "naabu",
     "takeover",
     "antibot",
+    "tech_fingerprint",
     "nuclei",
     "cve_probe",
     "xss",
     "sqli",
     "api_leak",
+    "js_secrets",
     "graphql",
     "jwt",
     "header_check",
     "http_methods",
     "open_redirect",
+    "ssrf",
     "cors",
     "tls",
     "dirbust",
@@ -327,7 +347,11 @@ class RedScanner:
             log.info("=" * 60)
             log.info("PHASE: Nuclei")
             log.info("=" * 60)
-            targets = self._get_scan_targets()
+            # Prefer alive host roots; only a small sample of historical URLs.
+            # Feeding every wayback URL into nuclei balloons runtime.
+            roots = self._get_host_root_targets()[:15]
+            extras = [u for u in self._get_scan_targets() if u not in roots][:25]
+            targets = roots + extras
             vulns = await VulnScanner(self.config).run(targets)
             self.results.vulnerabilities.extend(vulns)
             self.results.modules_run.append("nuclei")
@@ -372,6 +396,17 @@ class RedScanner:
             log.info("API leak scan reported %s findings", len(vulns))
             return
 
+        if name == "js_secrets":
+            log.info("=" * 60)
+            log.info("PHASE: JS bundle source-map / config exposure (React/Next)")
+            log.info("=" * 60)
+            vulns = await JSSecretsScanner(self.config).run(self._get_host_root_targets())
+            self.results.vulnerabilities.extend(vulns)
+            self.results.modules_run.append("js_secrets")
+            self.db.save_vulns(self.scan_id, vulns, module="js_secrets")
+            log.info("JS secrets scanner reported %s findings", len(vulns))
+            return
+
         if name == "graphql":
             log.info("=" * 60)
             log.info("PHASE: GraphQL endpoint / introspection audit (WSTG-APIT-01)")
@@ -404,6 +439,17 @@ class RedScanner:
             self.results.modules_run.append("antibot")
             self.db.save_vulns(self.scan_id, vulns, module="antibot")
             log.info("Anti-bot scanner reported %s findings", len(vulns))
+            return
+
+        if name == "tech_fingerprint":
+            log.info("=" * 60)
+            log.info("PHASE: Tech stack fingerprint / version disclosure (WSTG-INFO-02)")
+            log.info("=" * 60)
+            vulns = await TechFingerprintScanner(self.config).run(self._get_host_root_targets())
+            self.results.vulnerabilities.extend(vulns)
+            self.results.modules_run.append("tech_fingerprint")
+            self.db.save_vulns(self.scan_id, vulns, module="tech_fingerprint")
+            log.info("Tech fingerprint scan reported %s findings", len(vulns))
             return
 
         if name == "cve_probe":
@@ -452,6 +498,17 @@ class RedScanner:
             self.results.modules_run.append("open_redirect")
             self.db.save_vulns(self.scan_id, vulns, module="open_redirect")
             log.info("Open redirect scanner reported %s findings", len(vulns))
+            return
+
+        if name == "ssrf":
+            log.info("=" * 60)
+            log.info("PHASE: SSRF — cloud metadata via URL params (WSTG-INPV-19)")
+            log.info("=" * 60)
+            vulns = await SSRFScanner(self.config).run(self._deep_targets())
+            self.results.vulnerabilities.extend(vulns)
+            self.results.modules_run.append("ssrf")
+            self.db.save_vulns(self.scan_id, vulns, module="ssrf")
+            log.info("SSRF scanner reported %s findings", len(vulns))
             return
 
         if name == "cors":
@@ -780,11 +837,11 @@ def parse_args():
     p.add_argument("--timeout", default=30, type=int, help="HTTP/tool timeout (seconds)")
     p.add_argument("--rate-limit", default=50, type=int, help="Nuclei requests/sec")
     p.add_argument("--list-profiles", action="store_true", help="List profiles and exit")
-    p.add_argument("--max-wayback", type=int, default=200, help="Cap historical URLs")
+    p.add_argument("--max-wayback", type=int, default=50, help="Cap historical URLs")
     p.add_argument(
         "--max-deep",
         type=int,
-        default=12,
+        default=5,
         help="Max URLs for dalfox, sqlmap, api_leak, dirbust, jwt, open_redirect (nuclei uses full list)",
     )
     p.add_argument(

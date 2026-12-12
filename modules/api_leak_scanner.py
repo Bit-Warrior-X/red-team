@@ -31,14 +31,16 @@ class APILeakScanner:
         import re
         vulns = []
 
-        for target in targets:
+        # Cap hosts — each seed can spawn an xcrawl pass.
+        for target in targets[:2]:
             js_urls = await xcrawl3r_or_fallback_js(target, self.config.xcrawl3r_path)
 
             # Check each JS file for leaks
-            for js_url in js_urls[:20]:  # cap to avoid overload
+            for js_url in js_urls[:10]:
                 fetch_result = await run_tool(
-                    ["curl", "-s", "-L", "--max-time", "10", js_url],
-                    timeout=15,
+                    ["curl", "-s", "-L", "--max-time", "8", js_url],
+                    timeout=12,
+                    quiet=True,
                 )
                 content = fetch_result["stdout"]
                 if not content:

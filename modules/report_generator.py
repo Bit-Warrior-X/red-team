@@ -1,5 +1,5 @@
 """
-modules/report_generator.py — RedScanner v0.7.1
+modules/report_generator.py — RedScanner v0.9.0
 Generates HTML, JSON, Markdown, SARIF, and CSV reports from scan results.
 v0.3: CVSS score column added to HTML vulnerability table.
 v0.4: SARIF 2.1.0 export (report.sarif) for CI/CD code-scanning integration.
@@ -17,6 +17,12 @@ v0.7: anti-bot fingerprint (antibot), proxy trust-boundary bypass
 v0.7.1: HTML redesigned as a client-ready red-team deliverable (executive
       summary, risk posture, finding cards with CWE/CVE/evidence/remediation,
       collapsible attack surface, methodology appendix).
+v0.8: SSRF (ssrf, CWE-918) and expanded/externalised known-CVE probes flow
+      through unchanged — cve_id + CWE-918/22 populate the CVE/CWE columns
+      and SARIF relationships.
+v0.9: framework-aware findings (tech_fingerprint version disclosure,
+      js_secrets source-map/config exposure, Next.js CVE-2025-29927, and the
+      expanded PHP/CMS CVE catalog) flow through unchanged (CWE-200/540/285).
 """
 
 import csv
@@ -32,7 +38,7 @@ from core.surface import aggregate_parameters, asset_to_dict
 
 log = logging.getLogger("redscanner.report")
 
-REDSCANNER_VERSION = "0.7.1"
+REDSCANNER_VERSION = "0.9.0"
 
 # SARIF severity levels (SARIF only defines error/warning/note/none) mapped
 # from RedScanner severities, plus the numeric security-severity CI tools rank on.

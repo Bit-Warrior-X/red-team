@@ -197,7 +197,7 @@ def _gobuster_is_v3(gobuster_path: str) -> bool:
 _LARGE_WORDLIST_LINES = 8_000
 _SKIP_EXTENSIONS_LINES = 2_000
 # Wall-clock budget for gobuster/ffuf in a full profile (builtin probe is separate).
-_DIRBUST_TOOL_TIMEOUT = 150
+_DIRBUST_TOOL_TIMEOUT = 60
 
 
 class DirbustScanner:
@@ -210,8 +210,13 @@ class DirbustScanner:
         self.config = config
 
     async def run(self, targets: list[str]) -> list[Vulnerability]:
+        # Gobuster against every deep URL dominates wall-clock. Probe at most
+        # two host roots; the built-in path list still covers high-value files.
+        sample = targets[:2]
+        if len(targets) > 2:
+            log.info("dirbust: capping to %s/%s targets for speed", len(sample), len(targets))
         vulns: list[Vulnerability] = []
-        for url in targets:
+        for url in sample:
             base = url.rstrip("/")
 
             # Built-in probe first — finds /metrics, /.env, etc. in seconds

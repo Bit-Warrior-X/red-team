@@ -46,15 +46,11 @@ async def xcrawl3r_or_fallback_pages(
     """
     if shutil.which(xcrawl3r_path):
         all_urls: list[str] = []
-        for url in seed_urls[:5]:
-            cmd = [xcrawl3r_path, "-u", url]
-            if depth is not None:
-                cmd.extend(["--depth", str(depth)])
-            result = await run_tool(
-                cmd,
-                timeout=120,
-            )
-            for line in result["stdout"].strip().split("\n"):
+        crawl_depth = 1 if depth is None else depth
+        for url in seed_urls[:3]:
+            cmd = [xcrawl3r_path, "-u", url, "--depth", str(crawl_depth)]
+            result = await run_tool(cmd, timeout=45, quiet=True)
+            for line in (result.get("stdout") or "").strip().split("\n"):
                 line = line.strip()
                 if line.startswith("http"):
                     all_urls.append(line)
@@ -77,16 +73,12 @@ async def xcrawl3r_or_fallback_js(
     otherwise extracts script/src links from the landing HTML only.
     """
     if shutil.which(xcrawl3r_path):
-        cmd = [xcrawl3r_path, "-u", target]
-        if depth is not None:
-            cmd.extend(["--depth", str(depth)])
-        result = await run_tool(
-            cmd,
-            timeout=120,
-        )
+        crawl_depth = 1 if depth is None else depth
+        cmd = [xcrawl3r_path, "-u", target, "--depth", str(crawl_depth)]
+        result = await run_tool(cmd, timeout=45, quiet=True)
         return [
             line.strip()
-            for line in result["stdout"].split("\n")
+            for line in (result.get("stdout") or "").split("\n")
             if line.strip().endswith(".js") or ".js?" in line
         ]
 

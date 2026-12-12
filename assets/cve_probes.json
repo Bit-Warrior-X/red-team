@@ -1,0 +1,151 @@
+{
+    "_comment": "Extra read-only CVE detection checks for modules/cve_probe_scanner.py. Loaded and merged with the built-in checks at runtime. Each entry: cve, cwe, name, severity (critical|high|medium|low|info), cvss, paths[], and a matcher — one of: match (regex, body), match_all (list of regexes, all required), or exposure_only=true (reachability, optional require_status). require_status gates on an exact HTTP status. KEEP THESE READ-ONLY: a benign GET that confirms a file read / exposed endpoint. Do NOT add active RCE/OAST payloads here.",
+    "checks": [
+      {
+        "cve": "CVE-2020-3452",
+        "cwe": "CWE-22",
+        "name": "Cisco ASA / FTD WebVPN path traversal (local file read)",
+        "severity": "high",
+        "cvss": 7.5,
+        "paths": [
+          "/+CSCOT+/translation-table?type=mst&textdomain=/%2bCSCOE%2b/portal_inc.lua&default-language&lang=../",
+          "/+CSCOT+/oem-customization?app=AnyConnect&type=oem&platform=..&resource-type=..&name=%2bCSCOE%2b/portal_inc.lua"
+        ],
+        "match_all": ["INTERNAL_PASSWORD_ENABLED", "CONF_VIRTUAL_KEYBOARD"],
+        "remediation": "Apply Cisco's fixed ASA/FTD release (cisco-sa-asaftd-ro-path-KJuQhB86). The read is unauthenticated; rotate any WebVPN secrets that may have been exposed."
+      },
+      {
+        "cve": "CVE-2021-21972",
+        "cwe": "CWE-22",
+        "name": "VMware vCenter vSphere Client (vROps plugin) unauth endpoint",
+        "severity": "critical",
+        "cvss": 9.8,
+        "paths": ["/ui/vropspluginui/rest/services/getstatus"],
+        "match": "(Install|Config) Final Progress",
+        "require_status": 200,
+        "remediation": "Patch vCenter (VMSA-2021-0002). The reachable vROps plugin endpoint enables unauthenticated file upload → RCE; confirm/exploit only with written authorization."
+      },
+  
+      {
+        "cve": "",
+        "cwe": "CWE-200",
+        "name": "Laravel .env file exposed (APP_KEY + DB credentials)",
+        "severity": "critical",
+        "cvss": 9.1,
+        "paths": ["/.env", "/laravel/.env"],
+        "match": "APP_KEY=base64:",
+        "require_status": 200,
+        "vuln_type": "laravel_env_exposed",
+        "remediation": "Block dotfiles at the web server, move .env outside the web root, and rotate APP_KEY + every credential it contained."
+      },
+      {
+        "cve": "CVE-2021-3129",
+        "cwe": "CWE-94",
+        "name": "Laravel Ignition debug endpoint exposed (manual RCE confirmation)",
+        "severity": "high",
+        "cvss": 7.5,
+        "paths": ["/_ignition/health-check"],
+        "match": "can_execute_commands",
+        "require_status": 200,
+        "vuln_type": "laravel_ignition_exposed",
+        "remediation": "Set APP_DEBUG=false in production and upgrade facade/ignition. The debug solution endpoint is the CVE-2021-3129 RCE sink; confirm only with written authorization."
+      },
+      {
+        "cve": "",
+        "cwe": "CWE-200",
+        "name": "Symfony web profiler exposed",
+        "severity": "medium",
+        "cvss": 5.3,
+        "paths": ["/_profiler", "/_profiler/latest", "/app_dev.php/_profiler"],
+        "match": "(Symfony Profiler|sf-toolbar|class=\"sf-profiler)",
+        "require_status": 200,
+        "vuln_type": "symfony_profiler_exposed",
+        "remediation": "Never ship the dev front controller / profiler to production; restrict the WebProfilerBundle to the dev environment."
+      },
+      {
+        "cve": "",
+        "cwe": "CWE-200",
+        "name": "phpinfo() page exposed",
+        "severity": "medium",
+        "cvss": 5.3,
+        "paths": ["/phpinfo.php", "/info.php", "/php_info.php", "/test.php"],
+        "match": "<title>phpinfo\\(\\)",
+        "require_status": 200,
+        "vuln_type": "phpinfo_exposed",
+        "remediation": "Remove phpinfo pages from production — they leak full PHP config, paths, modules and environment."
+      },
+      {
+        "cve": "",
+        "cwe": "CWE-200",
+        "name": "phpMyAdmin console exposed",
+        "severity": "medium",
+        "cvss": 5.3,
+        "paths": ["/phpmyadmin/", "/pma/", "/dbadmin/", "/mysql/"],
+        "match": "(phpMyAdmin|pma_username|pmahomme)",
+        "require_status": 200,
+        "vuln_type": "phpmyadmin_exposed",
+        "remediation": "Do not expose phpMyAdmin publicly; restrict by IP/VPN and keep it patched."
+      },
+      {
+        "cve": "",
+        "cwe": "CWE-200",
+        "name": "Adminer database console exposed",
+        "severity": "medium",
+        "cvss": 5.3,
+        "paths": ["/adminer.php", "/adminer/", "/adminer-4.8.1.php"],
+        "match": "(Adminer|Login - Adminer|adminer.org)",
+        "require_status": 200,
+        "vuln_type": "adminer_exposed",
+        "remediation": "Remove Adminer from the web root or restrict it by IP; it is a direct database login panel."
+      },
+      {
+        "cve": "",
+        "cwe": "CWE-200",
+        "name": "WordPress REST API user enumeration",
+        "severity": "medium",
+        "cvss": 5.3,
+        "paths": ["/wp-json/wp/v2/users", "/?rest_route=/wp/v2/users"],
+        "match_all": ["\"slug\"", "\"id\""],
+        "require_status": 200,
+        "vuln_type": "wordpress_user_enum",
+        "remediation": "Restrict the users REST endpoint (require auth) to stop valid-username harvesting that feeds credential-stuffing/brute-force."
+      },
+      {
+        "cve": "",
+        "cwe": "CWE-200",
+        "name": "WordPress debug.log exposed",
+        "severity": "medium",
+        "cvss": 5.3,
+        "paths": ["/wp-content/debug.log"],
+        "match": "PHP (Notice|Warning|Fatal error|Deprecated|Parse error)",
+        "require_status": 200,
+        "vuln_type": "wordpress_debug_log_exposed",
+        "remediation": "Disable WP_DEBUG_LOG in production and block /wp-content/debug.log; it leaks paths, queries and error detail."
+      },
+      {
+        "cve": "",
+        "cwe": "CWE-200",
+        "name": "Drupal CHANGELOG version disclosure",
+        "severity": "low",
+        "cvss": 3.1,
+        "paths": ["/CHANGELOG.txt", "/core/CHANGELOG.txt"],
+        "match": "Drupal \\d+\\.\\d+",
+        "require_status": 200,
+        "vuln_type": "drupal_version_disclosure",
+        "remediation": "Remove CHANGELOG.txt from the web root; a precise Drupal version maps the host straight onto its SA advisories."
+      },
+      {
+        "cve": "CVE-2012-1823",
+        "cwe": "CWE-200",
+        "name": "PHP-CGI query-string source disclosure (?-s)",
+        "severity": "high",
+        "cvss": 7.5,
+        "paths": ["/?-s", "/index.php?-s"],
+        "match": "<span style=\"color: #[0-9A-Fa-f]{6}\">&lt;\\?php",
+        "require_status": 200,
+        "vuln_type": "php_cgi_source_disclosure",
+        "remediation": "Upgrade PHP and do not run PHP as a raw CGI; the ?-s / argument-injection class also enables RCE (CVE-2012-1823 / CVE-2024-4577)."
+      }
+    ]
+  }
+  

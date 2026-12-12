@@ -1,0 +1,86 @@
+November 2026 Work Progress — Red Team / Security Engineering
+==========================================================
+Engineer : Cliff (Anton) — anton@skycloud.com.tw
+Period   : 2026-11-01 to 2026-11-30
+Project  : RedScanner v0.8.0 → v0.9.0
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+OVERVIEW
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+November ships two releases. v0.8 adds cloud-metadata SSRF (WSTG-INPV-19,
+CWE-918) and externalises the CVE probe catalog. v0.9 makes the suite
+framework/CMS-aware: tech fingerprint + version banners, JS source-map /
+build-secret exposure, Next.js middleware bypass (CVE-2025-29927), and a
+bigger PHP/CMS read-only CVE catalog.
+
+RedScanner v0.9.0 includes:
+  - modules/ssrf_scanner.py — cloud metadata SSRF (AWS/GCP/Azure/Alibaba)
+  - assets/cve_probes.json — external CVE catalog + match_all matcher
+  - modules/tech_fingerprint_scanner.py — stack + version disclosure
+  - modules/js_secrets_scanner.py — .map / Firebase / client env secrets
+  - trust_header: Next.js x-middleware-subrequest bypass (CVE-2025-29927)
+  - Profiles: ssrf-check, php-stack, js-recon; full = 24 modules
+  - Version 0.9.0 across main.py and report JSON/HTML/SARIF/CSV
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SSRF — CLOUD METADATA (v0.8)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  - URL-ish params (url, redirect, image, dest, fetch, …) pointed at
+    instance-metadata endpoints
+  - Finding requires metadata CONTENT in the body (ami-id, AccessKeyId,
+    Metadata-Flavor, Azure compute JSON, …) — not a reflected URL
+  - Canary echo stripped before matching (blocks the GCP computeMetadata FP)
+  - Per-host candidate budget + concurrent probes
+  - critical when live creds return; high otherwise
+  - No OAST / Collaborator dependency
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+EXTERNAL CVE CATALOG (v0.8 → v0.9)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  - assets/cve_probes.json merged with built-ins; bad entries skipped
+  - match_all (all markers required); exposure_only honours require_status
+  - Added: Cisco ASA CVE-2020-3452, vCenter CVE-2021-21972
+  - PHP/CMS pack: Laravel .env / Ignition, Symfony profiler, phpinfo,
+    phpMyAdmin, Adminer, WP user-enum / debug.log, Drupal CHANGELOG,
+    PHP-CGI ?-s (CVE-2012-1823)
+  - WebLogic CVE-2020-14882 deliberately excluded (OAST detection)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+FRAMEWORK / CMS AWARENESS (v0.9)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  - tech_fingerprint: Server/X-Powered-By/meta generator version banners
+    (low, CWE-200) + technology_detected info summary
+  - js_secrets: fetchable source maps (CWE-540), Firebase config, baked-in
+    REACT_APP_/NEXT_PUBLIC_/VITE_ secrets named like secrets
+  - trust_header: Next.js middleware skip via x-middleware-subrequest
+    (high, CWE-285, CVE-2025-29927) — denied path becomes reachable
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+TESTING
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+- SSRF: AWS creds → critical; GCP Metadata-Flavor → high; pure canary echo → 0
+- CVE catalog loads external checks; match_all needs both Cisco markers
+- tech_fingerprint / js_secrets / nextjs bypass smoke + py_compile
+- --list-profiles: ssrf-check, php-stack, js-recon; full = 24 modules
+- red_plan.json profiles updated in both places
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+FILES DELIVERED
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  modules/ssrf_scanner.py
+  modules/tech_fingerprint_scanner.py
+  modules/js_secrets_scanner.py
+  modules/cve_probe_scanner.py          (JSON loader, match_all)
+  modules/trust_header_scanner.py       (CVE-2025-29927)
+  assets/cve_probes.json
+  main.py / modules/report_generator.py (v0.9.0)
+  assets/red_plan.json
+  README.md
+  assets/WorkHours_November.txt
+  assets/November.txt

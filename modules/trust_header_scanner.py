@@ -46,6 +46,16 @@ _REACHED = {200, 201, 202, 203, 206, 301, 302}
 _MAX_TARGETS = 6
 _CONCURRENCY = 8
 
+# Next.js CVE-2025-29927: an internal, client-spoofable header skips middleware
+# (and any auth it enforces). Value differs by version, so try the known forms.
+_NEXTJS_HEADER = "x-middleware-subrequest"
+_NEXTJS_VALUES = [
+    "middleware",
+    "src/middleware",
+    "middleware:middleware:middleware:middleware:middleware",
+    "pages/_middleware",
+]
+
 
 class TrustHeaderScanner:
     """Tests client-controlled trust headers for access-control bypass."""
@@ -92,6 +102,42 @@ class TrustHeaderScanner:
 
         vulns.extend(await self._test_url_override(base, blocked))
         vulns.extend(await self._test_ip_trust(base, blocked))
+        vulns.extend(await self._test_nextjs_middleware(base, blocked))
+        return vulns
+
+    async def _test_nextjs_middleware(self, base: str, blocked: list[str]) -> list[Vulnerability]:
+        """Next.js CVE-2025-29927 — a spoofed x-middleware-subrequest header makes
+        Next skip middleware, bypassing any auth it enforces. A denied path that
+        becomes reachable with the header confirms it. One confirmed finding per
+        host is enough signal."""
+        vulns: list[Vulnerability] = []
+        for path in blocked:
+            for value in _NEXTJS_VALUES:
+                status, _ = await self._fetch(f"{base}{path}", [f"{_NEXTJS_HEADER}: {value}"])
+                if status in _REACHED:
+                    vulns.append(Vulnerability(
+                        vuln_type="nextjs_middleware_bypass",
+                        severity="high",
+                        url=f"{base}{path}",
+                        parameter=_NEXTJS_HEADER,
+                        payload=f"{_NEXTJS_HEADER}: {value}",
+                        description=(
+                            f"{path} is protected by Next.js middleware, but supplying the internal "
+                            f"'{_NEXTJS_HEADER}' header makes Next skip middleware entirely (CVE-2025-29927), "
+                            "reaching the resource without the auth/authorization the middleware enforces."
+                        ),
+                        remediation=(
+                            "Upgrade Next.js (15.2.3 / 14.2.25 / 13.5.9 / 12.3.5+), strip the "
+                            "x-middleware-subrequest header at the edge, and don't rely on middleware "
+                            "as the only authorization gate — re-check in route handlers / server actions."
+                        ),
+                        evidence=f"Direct {path} denied; with '{_NEXTJS_HEADER}: {value}' → HTTP {status}",
+                        tool="trust_header_scanner",
+                        cve_id="CVE-2025-29927",
+                        cwe_id="CWE-285",
+                        cvss_score=_CVSS["high"],
+                    ))
+                    return vulns  # one confirmed bypass per host is enough
         return vulns
 
     async def _test_url_override(self, base: str, blocked: list[str]) -> list[Vulnerability]:

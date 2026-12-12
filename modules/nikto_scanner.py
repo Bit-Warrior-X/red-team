@@ -38,8 +38,9 @@ class NiktoScanner:
             log_file = self.out_root / f"{safe}.txt"
 
             result = await run_tool(
-                [self.config.nikto_path, "-h", url, "-maxtime", "60s", "-useragent", "Mozilla/5.0"],
-                timeout=90,
+                [self.config.nikto_path, "-h", url, "-maxtime", "30s", "-Tuning", "x",
+                 "-useragent", "Mozilla/5.0"],
+                timeout=40,
             )
             log_file.write_text(result["stdout"], encoding="utf-8")
 

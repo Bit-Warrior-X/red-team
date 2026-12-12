@@ -64,7 +64,7 @@ class VulnScanner:
 
         result = await run_tool(
             cmd,
-            timeout=600,
+            timeout=180,
             parse_json_lines=True,
         )
 

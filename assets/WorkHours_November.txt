@@ -1,0 +1,165 @@
+Day1.
+November direction — SSRF + a real CVE catalog
+Picked two threads. SSRF first — highest-value web bug on cloud hosts if you can hit metadata. Second, stop editing the CVE list in Python every month and make it a JSON catalog. Scoped what we can confirm without Collaborator: cloud metadata content itself is the proof.
+
+Result:
+- Plan: ssrf module (metadata, evidence-first) + assets/cve_probes.json + a couple more CVEs.
+- No OAST dependency on purpose.
+
+Analytics:
+- If ami-id / AccessKeyId comes back in the body, the server fetched 169.254.169.254 for us. Clean signal, no callback box.
+
+
+Day2.
+ssrf_scanner — params + AWS detect
+Candidate half: SSRF-prone params already on crawled URLs, plus url/redirect/dest appended. Swap value for metadata canaries. Match on content (ami-id, instance-id, AccessKeyId…), not reflection. Runs on _deep_targets.
+
+Result:
+- ssrf_cloud_metadata, CWE-918. Critical when creds markers present, high otherwise.
+- Echo of the canary URL alone → no finding.
+
+Analytics:
+- Broad on param names, strict on what counts as a hit. Content-not-reflection is the whole module.
+
+
+Day3.
+GCP / Alibaba / Azure + the computeMetadata trap
+Added GCP and Alibaba, then Azure. Caught myself: first GCP marker list included "computeMetadata", which is also in the canary URL — an echo would have matched. Dropped it; now key on Metadata-Flavor. Also strip the canary from the body before matching so that class of FP can't sneak back in.
+
+Result:
+- Pure GCP URL echo → clean. Real "Metadata-Flavor required" body → high.
+- Wired ssrf into main after open_redirect; ssrf-check profile; red_plan updated both places.
+
+Analytics:
+- Walked into the exact trap I was designing against. Wrote the strip-canary guard so next month's me doesn't re-add a bad marker.
+
+
+Day4.
+CVE research — which ones stay read-only
+Pulled nuclei matchers for Cisco ASA 3452, WebLogic 14882, vCenter 21972. Separated GET file-read / endpoint exposure from OAST/RCE halves.
+
+Result:
+- Cisco dual-marker LFI and vCenter getstatus are read-only → in.
+- WebLogic detection needs an OAST callback → out, with a comment why.
+
+Analytics:
+- The read-only line is the point of cve_probe. Once you put OAST in the catalog it quietly becomes an exploit kit.
+
+
+Day5.
+Externalise cve_probes.json
+Loader merges validated JSON entries with built-ins. Bad entry → log + skip, scan continues. Added match_all so Cisco's two markers are expressible. exposure_only now respects require_status.
+
+Result:
+- Missing/garbage file → built-ins still run.
+- match_all: both markers → fire; one → nothing.
+- Shipped Cisco + vCenter in the catalog.
+
+Analytics:
+- Next CVE can be a JSON edit. Validation-and-skip means one typo can't kill a live run.
+
+
+Day6.
+v0.8 report / plan / docs
+Checked SSRF + new CVEs flow through cwe_id/cve_id into json/csv/sarif. Bumped to 0.8.0. November plan phase + README "What's new in v0.8". Offline matrix green; full was 22 modules.
+
+Result:
+- Docs match the tree. Confirm-by-hand curl lines in the plan (incl. rotate-creds-now for critical SSRF).
+
+Analytics:
+- Critical metadata hit isn't "patch later" — rotate the role first.
+
+
+Day7.
+v0.9 start — know the stack
+recon already lists tech via httpx. Wanted that as findings: version banners (CWE-200) and a technology_detected info summary so the rest of the pipeline / analyst can aim at WordPress vs Next vs Laravel. Wrote tech_fingerprint_scanner.py.
+
+Result:
+- software_version_disclosure from Server / X-Powered-By / meta generator.
+- Stack sigs for WP/Drupal/Joomla/Laravel/Symfony/Next/React/Vue/Angular/PHP/ASP.NET (+ Nuxt/Express/Shopify later).
+
+Analytics:
+- Prefer specific CMS over bare "PHP" when both match — less noise in the report.
+
+
+Day8.
+js_secrets — source maps and baked-in env
+api_leak already greps key shapes. Gaps: production .map files, Firebase config objects, REACT_APP_/NEXT_PUBLIC_ vars named like secrets. Pull same-origin <script src> bundles (capped), scan inline + bundles.
+
+Result:
+- source_map_exposed (medium, CWE-540), firebase_config_exposed (low), client_env_secret (medium).
+- Skip boring placeholder values; dedupe firebase per host.
+
+Analytics:
+- Anything with a NEXT_PUBLIC_ prefix is public by design. If the name says SECRET, that's the bug — rotate and move it server-side.
+
+
+Day9.
+Wire tech_fingerprint + js_secrets
+Dispatch on host roots, MODULE_ORDER (fingerprint early, js_secrets near api_leak). Profiles php-stack and js-recon. Both folded into full / red-team. Concurrent fetches so a multi-host run doesn't crawl scripts one-by-one.
+
+Result:
+- --list-profiles shows the new profiles.
+- red_plan updated both places again.
+
+Analytics:
+- Same profile-override trap as every month. Touch both or full silently drops the module.
+
+
+Day10.
+Next.js middleware bypass (CVE-2025-29927)
+Spoofed x-middleware-subrequest makes Next skip middleware. Dropped into trust_header next to the other trust-boundary checks: denied path + header → reachable. Try a few known values; one confirmed finding per host is enough.
+
+Result:
+- nextjs_middleware_bypass, high, CWE-285, cve_id set.
+- Evidence-first: only fires if the path was actually 401/403 before.
+
+Analytics:
+- Fits trust_header better than a new module — same deny→reach pattern as the IP/path override checks.
+
+
+Day11.
+PHP / CMS catalog pack
+Grew cve_probes.json: Laravel .env + Ignition, Symfony profiler, phpinfo, phpMyAdmin, Adminer, WP users/debug.log, Drupal CHANGELOG, PHP-CGI ?-s. Still GET-only.
+
+Result:
+- External loader brings the total catalog to ~19 checks with built-ins.
+- .env / APP_KEY hit = rotate everything in that file, now.
+
+Analytics:
+- Catalog is useful because tech_fingerprint tells you when to care. Blind-firing every CMS path on every host is fine (cheap) but the stack hint helps the analyst triage.
+
+
+Day12.
+Harden the November modules
+SSRF: per-host budget, concurrency, Azure canary, strip-echo guard. js_secrets: concurrent bundles, env finding cap, try a couple Next/webpack paths if HTML is thin. tech_fingerprint: concurrent hosts, less React/PHP double-noise. trust_header: stop after first Next bypass.
+
+Result:
+- Offline echo/guard checks still hold. py_compile clean.
+- full profile = 24 modules.
+
+Analytics:
+- Speed work is the same lesson as October: cap and parallelise before you add more probes.
+
+
+Day13.
+v0.9 docs + plan
+Bumped versions to 0.9.0. README "What's new in v0.9", tree/order, php-stack / js-recon examples. Folded the framework/CMS tasks into the November plan phase (not a fake December).
+
+Result:
+- Docs and red_plan match the code.
+- Manual confirm steps cover SSRF rotate-creds, .map review, Next upgrade, catalog extension rules.
+
+Analytics:
+- Documenting cve_probes.json in the README is what makes the externalisation useful.
+
+
+Day14.
+November wrap — matrix + ship notes
+Offline pass across SSRF (creds/GCP/echo), catalog match_all, fingerprint/js_secrets import paths, Next bypass wiring. --list-profiles shows 24-module full + ssrf-check / php-stack / js-recon. WorkHours + November.txt rewritten to cover v0.8 and v0.9.
+
+Result:
+- Month closed on tooling. Live confirmations stay the curl one-liners in the plan.
+
+Analytics:
+- Same bar: zero noise on a boring live host. Evidence gates (metadata content, dual-marker CVE, deny→reach, fetchable .map) are what keep the report honest.

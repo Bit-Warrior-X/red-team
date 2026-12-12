@@ -77,15 +77,19 @@ class TLSScanner:
             log.info("TLS scanner: no HTTPS targets, probing port 443 on base target")
             host_ports = [f"{self.config.target}:443"]
 
+        # Cap hosts — TLS is per-host and testssl is slow. One host is enough
+        # for a typical single-site engagement; openssl covers the rest fast.
+        host_ports = host_ports[:2]
         use_testssl = bool(shutil.which(self.config.testssl_path))
         if use_testssl:
-            log.info("TLS scanner: using testssl.sh")
+            log.info("TLS scanner: using testssl.sh --fast on %s host(s)", len(host_ports))
         else:
-            log.info("TLS scanner: testssl.sh not found — using openssl fallback (install testssl.sh for full assessment)")
+            log.info("TLS scanner: testssl.sh not found — using openssl fallback")
 
         vulns: list[Vulnerability] = []
-        for hp in host_ports:
-            if use_testssl:
+        for i, hp in enumerate(host_ports):
+            # Full-ish testssl only on the first host; openssl for any extras.
+            if use_testssl and i == 0:
                 v = await self._run_testssl(hp)
             else:
                 v = await self._run_openssl(hp)
@@ -120,13 +124,15 @@ class TLSScanner:
                 [
                     self.config.testssl_path,
                     "--jsonfile", out_file,
-                    "--severity", "LOW",
+                    "--severity", "MEDIUM",
+                    "--fast",
                     "--quiet",
                     "--color", "0",
                     "--warnings", "off",
                     host_port,
                 ],
-                timeout=120,
+                timeout=50,
+                quiet=True,
             )
 
             if not os.path.exists(out_file) or os.path.getsize(out_file) == 0:

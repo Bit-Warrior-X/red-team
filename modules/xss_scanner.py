@@ -1,28 +1,24 @@
 # ============================================================
-# modules/xss_scanner.py - Dalfox Integration (enhanced)
-# ============================================================
-#
-# Improvements (RedScanner v0.2 / May):
-# - Supports dalfox file mode: feeds parameterized crawled URLs
-#   from xcrawl3r for broader XSS surface coverage.
-# - Falls back to single "url" mode per target when no crawled
-#   URLs with query parameters are available.
-# - Configurable via max_deep_scan_urls to cap URL count.
+# modules/xss_scanner.py - Dalfox Integration (speed-capped)
 # ============================================================
 
-import asyncio
+from __future__ import annotations
+
 import json
 import logging
 import shutil
 import tempfile
-from pathlib import Path
 from urllib.parse import urlparse
 
 from core.config import ScanConfig
-from core.models import Asset, Vulnerability
+from core.models import Vulnerability
 from core.tool_runner import run_tool
 
 log = logging.getLogger("redscanner")
+
+_FILE_MODE_TIMEOUT = 90
+_URL_MODE_TIMEOUT = 45
+_MAX_URL_MODE = 3
 
 
 class XSSScanner:
@@ -32,39 +28,39 @@ class XSSScanner:
         self.config = config
 
     async def run(self, targets: list[str], crawled_urls: list[str] | None = None) -> list[Vulnerability]:
-        vulns = []
-
-        # Collect parameterized URLs from crawl for broader surface
+        vulns: list[Vulnerability] = []
         param_urls = self._extract_parameterized_urls(crawled_urls or [])
 
         if param_urls:
             log.info("XSS scanner: feeding %s parameterized URLs to dalfox file mode", len(param_urls))
-            pipe_vulns = await self._run_file_mode(param_urls)
-            vulns.extend(pipe_vulns)
+            vulns.extend(await self._run_file_mode(param_urls))
+            # File mode already covered the interesting surface — only spot-check
+            # a couple of base targets instead of re-scanning every deep URL.
+            spot = targets[:1]
+        else:
+            spot = targets[:_MAX_URL_MODE]
 
-        # Also run single-URL mode on each base target (may find form-based XSS)
-        for target in targets:
+        for target in spot:
             result = await run_tool(
                 [self.config.dalfox_path, "url", target,
                  "--format", "json", "--silence",
-                 "--timeout", str(self.config.timeout),
-                 "--worker", str(self.config.threads)],
-                timeout=300,
+                 "--timeout", "10",
+                 "--worker", str(min(self.config.threads, 20)),
+                 "--skip-mining-all", "--skip-bav"],
+                timeout=_URL_MODE_TIMEOUT,
                 parse_json_lines=True,
+                quiet=True,
             )
-
-            for item in result["json_lines"]:
+            for item in result.get("json_lines") or []:
                 vulns.append(self._parse_finding(item, target))
 
         return vulns
 
     async def _run_file_mode(self, urls: list[str]) -> list[Vulnerability]:
-        """Feed parameterized URLs to dalfox file mode for bulk XSS testing."""
         if not shutil.which(self.config.dalfox_path):
             log.warning("dalfox not on PATH — skipping file mode")
             return []
 
-        # Write URLs to a temp file for dalfox file mode
         with tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=False) as f:
             f.write("\n".join(urls))
             url_file = f.name
@@ -72,23 +68,20 @@ class XSSScanner:
         result = await run_tool(
             [self.config.dalfox_path, "file", url_file,
              "--format", "json", "--silence",
-             "--timeout", str(self.config.timeout),
-             "--worker", str(self.config.threads)],
-            timeout=600,  # longer timeout for batch
+             "--timeout", "10",
+             "--worker", str(min(self.config.threads, 20)),
+             "--skip-mining-all", "--skip-bav"],
+            timeout=_FILE_MODE_TIMEOUT,
             parse_json_lines=True,
+            quiet=True,
         )
-
-        vulns = []
-        for item in result["json_lines"]:
-            vulns.append(self._parse_finding(item, item.get("data", "")))
-        return vulns
+        return [self._parse_finding(item, item.get("data", ""))
+                for item in (result.get("json_lines") or [])]
 
     def _extract_parameterized_urls(self, crawled_urls: list[str]) -> list[str]:
-        """Filter crawled URLs to those with query parameters (XSS test candidates)."""
-        cap = max(1, self.config.max_deep_scan_urls)
+        cap = max(1, min(self.config.max_deep_scan_urls, 8))
         param_urls: list[str] = []
         seen: set[str] = set()
-
         for url in crawled_urls:
             if len(param_urls) >= cap:
                 break
@@ -99,7 +92,6 @@ class XSSScanner:
                     param_urls.append(url)
             except Exception:
                 continue
-
         return param_urls
 
     def _parse_finding(self, item: dict, fallback_url: str) -> Vulnerability:

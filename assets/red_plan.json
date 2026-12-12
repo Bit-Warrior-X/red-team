@@ -1,8 +1,8 @@
 {
   "title": "Red team engagement plan",
-  "description": "RedScanner v0.7.1 — JWT/session audit (WSTG-SESS-04), open redirect (WSTG-CLIENT-04), anti-bot fingerprint, proxy trust-header bypass (WSTG-ATHZ-02), read-only CVE probes, client-ready HTML deliverable, tightened scan timeouts. Resume: python main.py --resume. Multi-target: --target-file targets.txt.",
-  "domain": "freetodolist.com",
-  "base_url": "https://freetodolist.com/",
+  "description": "RedScanner v0.9.0 — framework/CMS-aware: tech fingerprint + version disclosure (WSTG-INFO-02, CWE-200), React/Next source-map & config exposure (js_secrets, CWE-540/200), Next.js middleware bypass CVE-2025-29927 (CWE-285), and an expanded PHP/CMS read-only CVE catalog (Laravel/Symfony/WordPress/phpMyAdmin/Drupal/PHP-CGI). Plus v0.8 cloud-metadata SSRF (CWE-918), v0.7 JWT/session, open redirect, anti-bot, trust-header bypass. Resume: python main.py --resume. Multi-target: --target-file targets.txt.",
+  "domain": "www.skycloud.com.tw",
+  "base_url": "http://www.skycloud.com.tw/",
   "cdn_origin_ip": "38.60.218.193",
   "dirbust_wordlist": "assets/wordlists/common.txt",
   "strict_domain_reports": false,
@@ -17,9 +17,9 @@
     "NIST SP 800-115 — Technical Guide for Security Testing"
   ],
   "profiles": {
-    "full": ["recon", "wayback", "naabu", "takeover", "antibot", "nuclei", "cve_probe", "xss", "sqli", "api_leak", "graphql", "jwt", "header_check", "http_methods", "open_redirect", "cors", "tls", "dirbust", "cdn_bypass", "trust_header", "nikto"],
+    "full": ["recon", "wayback", "naabu", "takeover", "antibot", "tech_fingerprint", "nuclei", "cve_probe", "xss", "sqli", "api_leak", "js_secrets", "graphql", "jwt", "header_check", "http_methods", "open_redirect", "ssrf", "cors", "tls", "dirbust", "cdn_bypass", "trust_header", "nikto"],
     "lite": ["recon", "nuclei", "xss", "sqli", "api_leak", "header_check"],
-    "red-team": ["recon", "wayback", "naabu", "takeover", "antibot", "nuclei", "cve_probe", "xss", "sqli", "api_leak", "graphql", "jwt", "header_check", "http_methods", "open_redirect", "cors", "tls", "dirbust", "cdn_bypass", "trust_header", "nikto"],
+    "red-team": ["recon", "wayback", "naabu", "takeover", "antibot", "tech_fingerprint", "nuclei", "cve_probe", "xss", "sqli", "api_leak", "js_secrets", "graphql", "jwt", "header_check", "http_methods", "open_redirect", "ssrf", "cors", "tls", "dirbust", "cdn_bypass", "trust_header", "nikto"],
     "web-hardening": ["recon", "header_check", "http_methods", "cors", "tls", "trust_header"],
     "discovery": ["recon", "naabu", "dirbust"],
     "cdn-test": ["recon", "cors", "tls", "cdn_bypass", "header_check"],
@@ -27,6 +27,9 @@
     "auth-security": ["recon", "wayback", "jwt", "open_redirect", "header_check"],
     "access-control": ["recon", "trust_header", "header_check"],
     "known-cves": ["recon", "cve_probe"],
+    "ssrf-check": ["recon", "wayback", "ssrf"],
+    "php-stack": ["recon", "tech_fingerprint", "cve_probe", "header_check"],
+    "js-recon": ["recon", "tech_fingerprint", "js_secrets", "api_leak"],
     "takeover-check": ["recon", "takeover"],
     "attack-surface": ["recon", "wayback", "naabu", "nuclei"],
     "recon-only": ["recon"],
@@ -38,7 +41,20 @@
   },
   "manual_phases": [
     {
-      "name": "October / November — RedScanner v0.7.1 (auth, antibot, trust headers, CVE probes, report)",
+      "name": "November — RedScanner v0.8 / v0.9 (SSRF, CVE catalog, framework/CMS awareness)",
+      "tasks": [
+        "SSRF sweep: python main.py --profile ssrf-check (URL-ish params → AWS/GCP/Azure/Alibaba metadata; CWE-918). Finding = metadata CONTENT in body, not a reflected URL",
+        "If ssrf_cloud_metadata is critical (AWS creds), rotate the instance-role credentials now and enable IMDSv2 — don't wait for the code fix",
+        "Confirm SSRF by hand: curl -s 'https://<host>/<path>?<param>=http://169.254.169.254/latest/meta-data/'",
+        "Stack fingerprint: python main.py --profile php-stack (tech_fingerprint + PHP/CMS cve_probe catalog)",
+        "React/JS recon: python main.py --profile js-recon (source maps, Firebase config, REACT_APP_/NEXT_PUBLIC_ secrets)",
+        "Next.js CVE-2025-29927: trust_header tries x-middleware-subrequest; confirm with curl -i -H 'x-middleware-subrequest: middleware' and upgrade Next",
+        "cve_probes.json is read-only by policy (GET-only). Extend there — no RCE/OAST. WebLogic left out on purpose",
+        "Full pipeline: python main.py --profile full (24 modules)"
+      ]
+    },
+    {
+      "name": "October — RedScanner v0.7.1 (auth, antibot, trust headers, CVE probes, report)",
       "tasks": [
         "Auth sweep: python main.py --profile auth-security (jwt + open_redirect + headers)",
         "Confirm jwt_alg_none / jwt_weak_secret manually in an authorised session before client reporting",
@@ -157,6 +173,15 @@
     "https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html",
     "https://github.com/TecharoHQ/anubis",
     "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
-    "https://github.com/projectdiscovery/nuclei-templates"
+    "https://github.com/projectdiscovery/nuclei-templates",
+    "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/07-Input_Validation_Testing/19-Testing_for_Server-Side_Request_Forgery",
+    "https://cwe.mitre.org/data/definitions/918.html",
+    "https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html",
+    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configuring-instance-metadata-service.html",
+    "https://nvd.nist.gov/vuln/detail/CVE-2025-29927",
+    "https://securitylabs.datadoghq.com/articles/nextjs-middleware-auth-bypass/",
+    "https://cwe.mitre.org/data/definitions/540.html",
+    "https://cwe.mitre.org/data/definitions/200.html",
+    "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/01-Information_Gathering/08-Fingerprint_Web_Application_Framework"
   ]
 }

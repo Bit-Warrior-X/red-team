@@ -30,7 +30,9 @@ class NaabuScanner:
         self.output_dir.mkdir(parents=True, exist_ok=True)
         vulns: list[Vulnerability] = []
         host_file = self.output_dir / "naabu_hosts.txt"
-        host_file.write_text("\n".join(sorted(domains)[:200]), encoding="utf-8")
+        # Cap hosts + ports — top-1000 across hundreds of subs is a long scan.
+        hosts = sorted(domains)[:40]
+        host_file.write_text("\n".join(hosts), encoding="utf-8")
 
         result = await run_tool(
             [
@@ -39,11 +41,12 @@ class NaabuScanner:
                 str(host_file),
                 "-silent",
                 "-top-ports",
-                "1000",
+                "100",
                 "-rate",
-                "500",
+                "1000",
             ],
-            timeout=600,
+            timeout=90,
+            quiet=True,
         )
         raw_path = self.output_dir / "naabu_raw.txt"
         raw_path.write_text(result["stdout"], encoding="utf-8")

@@ -3444,3 +3444,1195 @@
 2026-09-28 10:49:59,773 [INFO] redscanner: Reports saved to: output/apex.api.macrocosmos.ai/20260928_104347
 2026-09-28 10:49:59,773 [INFO] redscanner: ============================================================
 2026-09-28 10:49:59,774 [INFO] redscanner: Scan completed successfully — resume.cfg cleared
+2026-11-03 01:33:44,529 [INFO] redscanner: RedScanner v0.5.0 — scan 20261103_013344 against freetodolist.com
+2026-11-03 01:33:44,529 [INFO] redscanner: Engagement plan: Red team engagement plan
+2026-11-03 01:33:44,529 [INFO] redscanner: Frameworks: MITRE ATT&CK (Enterprise + Cloud + Recon); PTES — Penetration Testing Execution Standard; OWASP Web Security Testing Guide (WSTG); NIST SP 800-115 — Technical Guide for Security Testing
+2026-11-03 01:33:44,529 [INFO] redscanner: Modules (ordered): recon, wayback, naabu, takeover, nuclei, xss, sqli, api_leak, graphql, header_check, http_methods, cors, tls, dirbust, cdn_bypass, nikto
+2026-11-03 01:33:44,529 [INFO] redscanner: Output: output/freetodolist.com/20261103_013344
+2026-11-03 01:33:44,532 [INFO] redscanner: External tools on PATH: subfinder, httpx, assetfinder, xcrawl3r, waybackurls, gau, naabu, nuclei, dalfox, sqlmap, nikto, gobuster, ffuf, testssl.sh
+2026-11-03 01:33:44,532 [INFO] redscanner: ============================================================
+2026-11-03 01:33:44,532 [INFO] redscanner: PHASE: Reconnaissance (subfinder, assetfinder, httpx, xcrawl3r)
+2026-11-03 01:33:44,532 [INFO] redscanner: ============================================================
+2026-11-03 01:33:44,532 [INFO] redscanner.runner: Running: subfinder -d freetodolist.com -silent -all
+2026-11-03 01:34:14,764 [INFO] redscanner: subfinder found 1 subdomains
+2026-11-03 01:34:14,765 [INFO] redscanner.runner: Running: assetfinder freetodolist.com
+2026-11-03 01:34:15,581 [INFO] redscanner: assetfinder added 1 hostnames
+2026-11-03 01:34:15,583 [INFO] redscanner.runner: Running: httpx -l /tmp/tmp5f86rx7f.txt -json -status-code -title -tech-detect -silent
+2026-11-03 01:34:15,874 [INFO] redscanner: Discovered 0 HTTP assets
+2026-11-03 01:34:15,874 [INFO] redscanner: ============================================================
+2026-11-03 01:34:15,874 [INFO] redscanner: PHASE: Historical URLs (waybackurls, gau)
+2026-11-03 01:34:15,875 [INFO] redscanner: ============================================================
+2026-11-03 01:34:15,876 [INFO] redscanner.runner: Running: waybackurls
+2026-11-03 01:34:29,137 [INFO] redscanner.runner: Running: gau freetodolist.com
+2026-11-03 01:36:29,172 [ERROR] redscanner.runner: Tool timed out after 120s: gau
+2026-11-03 01:36:29,178 [INFO] redscanner.runner: Running: waybackurls
+2026-11-03 01:36:41,431 [INFO] redscanner.runner: Running: gau www.freetodolist.com
+2026-11-03 01:38:41,475 [ERROR] redscanner.runner: Tool timed out after 120s: gau
+2026-11-03 01:38:41,481 [INFO] redscanner: Wayback/gau collected 0 URLs (cap 500)
+2026-11-03 01:38:41,481 [INFO] redscanner: Collected 0 historical URLs for downstream scanners
+2026-11-03 01:38:41,482 [INFO] redscanner: ============================================================
+2026-11-03 01:38:41,482 [INFO] redscanner: PHASE: Port scan (naabu)
+2026-11-03 01:38:41,482 [INFO] redscanner: ============================================================
+2026-11-03 01:38:41,483 [INFO] redscanner.runner: Running: naabu -l output/freetodolist.com/20261103_013344/recon/naabu_hosts.txt -silent -top-ports 1000 -rate 500
+2026-11-03 01:38:52,460 [INFO] redscanner: naabu reported 6 open ports (info findings)
+2026-11-03 01:38:52,464 [INFO] redscanner: ============================================================
+2026-11-03 01:38:52,464 [INFO] redscanner: PHASE: Subdomain takeover / dangling DNS (WSTG-CONF-10)
+2026-11-03 01:38:52,464 [INFO] redscanner: ============================================================
+2026-11-03 01:38:54,150 [INFO] redscanner: Subdomain takeover scanner reported 0 findings
+2026-11-03 01:38:54,151 [INFO] redscanner: ============================================================
+2026-11-03 01:38:54,151 [INFO] redscanner: PHASE: Nuclei
+2026-11-03 01:38:54,151 [INFO] redscanner: ============================================================
+2026-11-03 01:38:54,152 [INFO] redscanner: Nuclei template exclude tags: dos,fuzz
+2026-11-03 01:38:54,152 [INFO] redscanner.runner: Running: nuclei -l /tmp/tmp_q5aj0_i.txt -json -silent -severity critical,high,medium,low -rate-limit 50 -c 10 -etags dos,fuzz
+2026-11-03 01:38:54,447 [INFO] redscanner: Nuclei reported 0 findings
+2026-11-03 01:38:54,448 [INFO] redscanner: ============================================================
+2026-11-03 01:38:54,448 [INFO] redscanner: PHASE: XSS (dalfox)
+2026-11-03 01:38:54,448 [INFO] redscanner: ============================================================
+2026-11-03 01:38:54,448 [INFO] redscanner.runner: Running: dalfox url https://freetodolist.com --format json --silence --timeout 30 --worker 10
+2026-11-03 01:38:55,428 [INFO] redscanner: Dalfox reported 0 findings
+2026-11-03 01:38:55,428 [INFO] redscanner: ============================================================
+2026-11-03 01:38:55,429 [INFO] redscanner: PHASE: SQLi (sqlmap)
+2026-11-03 01:38:55,429 [INFO] redscanner: ============================================================
+2026-11-03 01:38:55,429 [INFO] redscanner.runner: Running: sqlmap -u https://freetodolist.com --batch --smart --level 2 --risk 1 --output-dir output/freetodolist.com/20261103_013344/sqlmap --forms --crawl=2
+2026-11-03 01:43:55,433 [ERROR] redscanner.runner: Tool timed out after 300s: sqlmap
+2026-11-03 01:43:55,461 [INFO] redscanner: SQLmap reported 0 findings
+2026-11-03 01:43:55,461 [INFO] redscanner: ============================================================
+2026-11-03 01:43:55,461 [INFO] redscanner: PHASE: API / secret patterns in JS
+2026-11-03 01:43:55,462 [INFO] redscanner: ============================================================
+2026-11-03 01:43:55,462 [INFO] redscanner.runner: Running: xcrawl3r -u https://freetodolist.com
+2026-11-03 01:43:56,478 [INFO] redscanner.runner: Running: curl -s -L --max-time 10 https://freetodolist.com/assets/application-9c2cc8a40d8058254e79f97c6774030639a0100d7bad18ac8501c1b628346593.js
+2026-11-03 01:43:57,049 [INFO] redscanner.runner: Running: curl -s -L --max-time 10 https://freetodolist.com/assets/turbo.min-cd3ce4205eaa3eb1f80c30fedaf47bccb15a7668eb53b1cb1a5e0dda16009d4d.js
+2026-11-03 01:43:57,613 [INFO] redscanner.runner: Running: curl -s -L --max-time 10 https://freetodolist.com/assets/stimulus.min-dd364f16ec9504dfb72672295637a1c8838773b01c0b441bd41008124c407894.js
+2026-11-03 01:43:58,620 [INFO] redscanner.runner: Running: curl -s -L --max-time 10 https://freetodolist.com/assets/stimulus-loading-3576ce92b149ad5d6959438c6f291e2426c86df3b874c525b30faad51b0d96b3.js
+2026-11-03 01:43:59,320 [INFO] redscanner.runner: Running: curl -s -L --max-time 10 https://freetodolist.com/assets/sortablejs-68686d1e12934ac42f22f33f54142790b1871ade677693308b23c8b38866f8c6.js
+2026-11-03 01:44:00,472 [INFO] redscanner.runner: Running: curl -s -L --max-time 10 https://freetodolist.com/assets/chartkick-8eb76e6cbdb540d495739fce84049fd038e59e7fd55c9e08e47b0b5a74b62db4.js
+2026-11-03 01:44:01,650 [INFO] redscanner.runner: Running: curl -s -L --max-time 10 https://freetodolist.com/assets/Chart.bundle-34c49f4b7464e81bdb4766d2cfa073403b76249d50b32c5829c706bf1e866cc6.js
+2026-11-03 01:44:03,693 [INFO] redscanner.runner: Running: curl -s -L --max-time 10 https://freetodolist.com/assets/controllers/application-368d98631bccbf2349e0d4f8269afb3fe9625118341966de054759d96ea86c7e.js
+2026-11-03 01:44:03,984 [INFO] redscanner.runner: Running: curl -s -L --max-time 10 https://freetodolist.com/assets/controllers/assistant_panel_controller-7b23d4116fbdb730613f7a0beef39f161de35a8e42fd8f90c17fe862c97786e5.js
+2026-11-03 01:44:04,272 [INFO] redscanner.runner: Running: curl -s -L --max-time 10 https://freetodolist.com/assets/controllers/autofocus_controller-d261c804af51c9c21a147db8da2c606a0bd9cc91d12feb17fe861c43c4c2ea71.js
+2026-11-03 01:44:04,570 [INFO] redscanner.runner: Running: curl -s -L --max-time 10 https://freetodolist.com/assets/controllers/autosubmit_controller-7f7df0ca91b756483576b2c54cfa7b5497102207620ea4404f93a25be6cd2ec2.js
+2026-11-03 01:44:04,856 [INFO] redscanner.runner: Running: curl -s -L --max-time 10 https://freetodolist.com/assets/controllers/bulk_due_date_controller-e6961e6b49d2f97608739c5cb5eabe737e69db9cf618675be3ae9f50d047fa27.js
+2026-11-03 01:44:05,549 [INFO] redscanner.runner: Running: curl -s -L --max-time 10 https://freetodolist.com/assets/controllers/bulk_select_controller-91a3a81e430c561d9f101c9275df7ac08c67eeda66cbeaf674e71dbe45fa65b2.js
+2026-11-03 01:44:05,839 [INFO] redscanner.runner: Running: curl -s -L --max-time 10 https://freetodolist.com/assets/controllers/date_selector_controller-09ab8b7bd5f7ffab00473efec450e5960bd08cb70b4b94e39d0035f5b66a5aca.js
+2026-11-03 01:44:06,162 [INFO] redscanner.runner: Running: curl -s -L --max-time 10 https://freetodolist.com/assets/controllers/dropdown_controller-b29140f204f86ebe79752456a4af12185195301dd654ff5a1ffcf27e61dcb7de.js
+2026-11-03 01:44:06,538 [INFO] redscanner.runner: Running: curl -s -L --max-time 10 https://freetodolist.com/assets/controllers/flash_toast_controller-6933e0367e64a0bf8ed811509d23570b593e6f764b37b04684274e07f738e148.js
+2026-11-03 01:44:07,021 [INFO] redscanner.runner: Running: curl -s -L --max-time 10 https://freetodolist.com/assets/controllers/hello_controller-549135e8e7c683a538c3d6d517339ba470fcfb79d62f738a0a089ba41851a554.js
+2026-11-03 01:44:07,414 [INFO] redscanner.runner: Running: curl -s -L --max-time 10 https://freetodolist.com/assets/controllers/index-9cb4fe6c8d51622e163ab744fbb163582ccf9114b072eb3634a6a495d2b682fc.js
+2026-11-03 01:44:07,902 [INFO] redscanner.runner: Running: curl -s -L --max-time 10 https://freetodolist.com/assets/controllers/item_modal_controller-8e34767bbdb8be55dbbd865fd297860444d204f8f3f243e0fb5edab57456e10d.js
+2026-11-03 01:44:08,192 [INFO] redscanner.runner: Running: curl -s -L --max-time 10 https://freetodolist.com/assets/controllers/list_background_picker_controller-e80c30cb798f5a34df621c6b59dc722618942921b6ed333f90b0a7475c382cf3.js
+2026-11-03 01:44:08,497 [INFO] redscanner: API leak scan reported 0 findings
+2026-11-03 01:44:08,498 [INFO] redscanner: ============================================================
+2026-11-03 01:44:08,498 [INFO] redscanner: PHASE: GraphQL endpoint / introspection audit (WSTG-APIT-01)
+2026-11-03 01:44:08,498 [INFO] redscanner: ============================================================
+2026-11-03 01:44:08,498 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} https://freetodolist.com/graphql
+2026-11-03 01:44:09,233 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} https://freetodolist.com/graphql/
+2026-11-03 01:44:09,648 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} https://freetodolist.com/api/graphql
+2026-11-03 01:44:10,105 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} https://freetodolist.com/v1/graphql
+2026-11-03 01:44:10,506 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} https://freetodolist.com/v2/graphql
+2026-11-03 01:44:10,893 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} https://freetodolist.com/query
+2026-11-03 01:44:11,500 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} https://freetodolist.com/graphiql
+2026-11-03 01:44:12,070 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} https://freetodolist.com/graphql/console
+2026-11-03 01:44:12,686 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} https://freetodolist.com/playground
+2026-11-03 01:44:13,072 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} https://freetodolist.com/api/gql
+2026-11-03 01:44:13,459 [INFO] redscanner: GraphQL scanner reported 0 findings
+2026-11-03 01:44:13,460 [INFO] redscanner: GraphQL scan reported 0 findings
+2026-11-03 01:44:13,460 [INFO] redscanner: ============================================================
+2026-11-03 01:44:13,460 [INFO] redscanner: PHASE: HTTP Security Headers (curl HEAD)
+2026-11-03 01:44:13,461 [INFO] redscanner: ============================================================
+2026-11-03 01:44:13,461 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 10 -A Mozilla/5.0 https://freetodolist.com
+2026-11-03 01:44:13,832 [INFO] redscanner: Header scanner reported 4 findings
+2026-11-03 01:44:13,841 [INFO] redscanner: ============================================================
+2026-11-03 01:44:13,841 [INFO] redscanner: PHASE: HTTP method audit (WSTG-CONF-06)
+2026-11-03 01:44:13,841 [INFO] redscanner: ============================================================
+2026-11-03 01:44:13,841 [INFO] redscanner.runner: Running: curl -s -i -X OPTIONS -L --max-time 30 -A Mozilla/5.0 https://freetodolist.com
+2026-11-03 01:44:14,227 [INFO] redscanner.runner: Running: curl -s -i -X TRACE -L --max-time 30 -A Mozilla/5.0 https://freetodolist.com
+2026-11-03 01:44:14,536 [INFO] redscanner: HTTP methods scanner reported 0 findings
+2026-11-03 01:44:14,537 [INFO] redscanner: ============================================================
+2026-11-03 01:44:14,537 [INFO] redscanner: PHASE: CORS misconfiguration (WSTG-CLIENT-07)
+2026-11-03 01:44:14,537 [INFO] redscanner: ============================================================
+2026-11-03 01:44:14,538 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 -A Mozilla/5.0 https://freetodolist.com
+2026-11-03 01:44:14,876 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 -A Mozilla/5.0 -H Origin: https://evil.example.com https://freetodolist.com
+2026-11-03 01:44:15,319 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 -A Mozilla/5.0 -H Origin: null https://freetodolist.com
+2026-11-03 01:44:15,683 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 -A Mozilla/5.0 -H Origin: https://attacker-freetodolist.com https://freetodolist.com
+2026-11-03 01:44:16,464 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 -A Mozilla/5.0 -H Origin: https://evil.freetodolist.com https://freetodolist.com
+2026-11-03 01:44:16,819 [INFO] redscanner: CORS scanner reported 0 findings
+2026-11-03 01:44:16,820 [INFO] redscanner: ============================================================
+2026-11-03 01:44:16,820 [INFO] redscanner: PHASE: TLS/SSL assessment (WSTG-CRYP-01)
+2026-11-03 01:44:16,820 [INFO] redscanner: ============================================================
+2026-11-03 01:44:16,821 [INFO] redscanner: TLS scanner: using testssl.sh
+2026-11-03 01:44:16,821 [INFO] redscanner.runner: Running: testssl.sh --jsonfile /tmp/tmphsig7652.json --severity LOW --quiet --color 0 --warnings off freetodolist.com:443
+2026-11-03 01:45:39,548 [INFO] redscanner: TLS scanner reported 4 findings
+2026-11-03 01:45:39,557 [INFO] redscanner: ============================================================
+2026-11-03 01:45:39,557 [INFO] redscanner: PHASE: Directory / file brute-force (WSTG-CONF-05)
+2026-11-03 01:45:39,557 [INFO] redscanner: ============================================================
+2026-11-03 01:45:39,557 [INFO] redscanner: dirbust: built-in probe of 85 high-value paths (concurrent)
+2026-11-03 01:45:43,784 [INFO] redscanner: dirbust: wordlist has 4752 lines — skipping -x extensions (use a smaller list to enable them)
+2026-11-03 01:45:43,784 [INFO] redscanner: dirbust: gobuster wordlist=/home/red/assets/wordlists/common.txt extensions=(none) timeout=150s
+2026-11-03 01:45:43,796 [INFO] redscanner: dirbust: detected gobuster v2-style CLI — using -m dir
+2026-11-03 01:45:43,796 [INFO] redscanner.runner: Running: gobuster -m dir -u https://freetodolist.com -w /home/red/assets/wordlists/common.txt -q -np -t 10 -to 10s -s 200,204,301,302,307,401,403 -a Mozilla/5.0
+2026-11-03 01:46:49,745 [INFO] redscanner: Dirbust scanner reported 25 findings
+2026-11-03 01:46:49,749 [INFO] redscanner: ============================================================
+2026-11-03 01:46:49,749 [INFO] redscanner: PHASE: CDN/WAF bypass tests
+2026-11-03 01:46:49,749 [INFO] redscanner: ============================================================
+2026-11-03 01:46:49,749 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 https://freetodolist.com
+2026-11-03 01:46:50,249 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H Host: freetodolist.com https://38.60.218.193/
+2026-11-03 01:46:50,302 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H X-Forwarded-For: 127.0.0.1 https://freetodolist.com
+2026-11-03 01:46:51,058 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H X-Real-IP: 127.0.0.1 https://freetodolist.com
+2026-11-03 01:46:51,818 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H X-Originating-IP: 127.0.0.1 https://freetodolist.com
+2026-11-03 01:46:52,255 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H True-Client-IP: 127.0.0.1 https://freetodolist.com
+2026-11-03 01:46:52,697 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H X-Client-IP: 127.0.0.1 https://freetodolist.com
+2026-11-03 01:46:53,186 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H CF-Connecting-IP: 127.0.0.1 https://freetodolist.com
+2026-11-03 01:46:53,520 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H Fastly-Client-Ip: 127.0.0.1 https://freetodolist.com
+2026-11-03 01:46:54,242 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H X-Cluster-Client-IP: 127.0.0.1 https://freetodolist.com
+2026-11-03 01:46:54,973 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H X-Forwarded-For: 0.0.0.0 https://freetodolist.com
+2026-11-03 01:46:55,585 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H X-Forwarded-For: ::1 https://freetodolist.com
+2026-11-03 01:46:55,961 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H Host: evil-canary-host.example.com https://freetodolist.com
+2026-11-03 01:46:56,408 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 https://freetodolist.com
+2026-11-03 01:46:57,160 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 https://freetodolist.com
+2026-11-03 01:46:57,638 [INFO] redscanner: CDN bypass scanner reported 1 findings
+2026-11-03 01:46:57,641 [INFO] redscanner: ============================================================
+2026-11-03 01:46:57,642 [INFO] redscanner: PHASE: Nikto
+2026-11-03 01:46:57,642 [INFO] redscanner: ============================================================
+2026-11-03 01:46:57,642 [INFO] redscanner.runner: Running: nikto -h https://freetodolist.com -maxtime 120s -useragent Mozilla/5.0
+2026-11-03 01:46:57,786 [INFO] redscanner: nikto pass complete (1 hosts), parsed 0 lines
+2026-11-03 01:46:57,787 [INFO] redscanner: Nikto parsed 0 notable lines
+2026-11-03 01:46:57,788 [INFO] redscanner: ============================================================
+2026-11-03 01:46:57,788 [INFO] redscanner: Generating Reports
+2026-11-03 01:46:57,788 [INFO] redscanner: ============================================================
+2026-11-03 01:46:57,792 [INFO] redscanner.report: JSON report: output/freetodolist.com/20261103_013344/report.json
+2026-11-03 01:46:57,793 [INFO] redscanner.report: Surface JSON: output/freetodolist.com/20261103_013344/surface.json
+2026-11-03 01:46:57,796 [INFO] redscanner.report: Markdown report: output/freetodolist.com/20261103_013344/report.md
+2026-11-03 01:46:57,800 [INFO] redscanner.report: HTML report: output/freetodolist.com/20261103_013344/report.html
+2026-11-03 01:46:57,802 [INFO] redscanner.report: SARIF report: output/freetodolist.com/20261103_013344/report.sarif
+2026-11-03 01:46:57,804 [INFO] redscanner.report: CSV report: output/freetodolist.com/20261103_013344/report.csv
+2026-11-03 01:46:57,804 [INFO] redscanner.report: Reports written to output/freetodolist.com/20261103_013344
+2026-11-03 01:46:57,805 [INFO] redscanner: 
+2026-11-03 01:46:57,805 [INFO] redscanner: ============================================================
+2026-11-03 01:46:57,805 [INFO] redscanner: SCAN COMPLETE — 20261103_013344
+2026-11-03 01:46:57,805 [INFO] redscanner: Target: freetodolist.com
+2026-11-03 01:46:57,805 [INFO] redscanner: Duration: 793.3s
+2026-11-03 01:46:57,805 [INFO] redscanner: Assets discovered: 0
+2026-11-03 01:46:57,805 [INFO] redscanner: Total findings: 40
+2026-11-03 01:46:57,805 [INFO] redscanner:   Critical: 0  High: 4  Medium: 2  Low: 25  Info: 9
+2026-11-03 01:46:57,805 [INFO] redscanner: Reports saved to: output/freetodolist.com/20261103_013344
+2026-11-03 01:46:57,805 [INFO] redscanner: ============================================================
+2026-11-03 01:46:57,806 [INFO] redscanner: Scan completed successfully — resume.cfg cleared
+2026-11-03 02:23:24,935 [INFO] redscanner.report: JSON report: /tmp/rs-report-smoke/report.json
+2026-11-03 02:23:24,936 [INFO] redscanner.report: Surface JSON: /tmp/rs-report-smoke/surface.json
+2026-11-03 02:23:24,936 [INFO] redscanner.report: Markdown report: /tmp/rs-report-smoke/report.md
+2026-11-03 02:23:24,936 [INFO] redscanner.report: HTML report: /tmp/rs-report-smoke/report.html
+2026-11-03 02:23:24,937 [INFO] redscanner.report: SARIF report: /tmp/rs-report-smoke/report.sarif
+2026-11-03 02:23:24,937 [INFO] redscanner.report: CSV report: /tmp/rs-report-smoke/report.csv
+2026-11-03 02:23:24,937 [INFO] redscanner.report: Reports written to /tmp/rs-report-smoke
+2026-11-03 02:28:14,291 [INFO] redscanner: RedScanner v0.7.1 — scan 20261103_022814 against freetodolist.com
+2026-11-03 02:28:14,291 [INFO] redscanner: Engagement plan: Red team engagement plan
+2026-11-03 02:28:14,291 [INFO] redscanner: Frameworks: MITRE ATT&CK (Enterprise + Cloud + Recon); PTES — Penetration Testing Execution Standard; OWASP Web Security Testing Guide (WSTG); NIST SP 800-115 — Technical Guide for Security Testing
+2026-11-03 02:28:14,291 [INFO] redscanner: Modules (ordered): recon, wayback, naabu, takeover, antibot, nuclei, cve_probe, xss, sqli, api_leak, graphql, jwt, header_check, http_methods, open_redirect, cors, tls, dirbust, cdn_bypass, trust_header, nikto
+2026-11-03 02:28:14,292 [INFO] redscanner: Output: output/freetodolist.com/20261103_022814
+2026-11-03 02:28:14,294 [INFO] redscanner: External tools on PATH: subfinder, httpx, assetfinder, xcrawl3r, waybackurls, gau, naabu, nuclei, dalfox, sqlmap, nikto, gobuster, ffuf, testssl.sh
+2026-11-03 02:28:14,294 [INFO] redscanner: ============================================================
+2026-11-03 02:28:14,294 [INFO] redscanner: PHASE: Reconnaissance (subfinder, assetfinder, httpx, xcrawl3r)
+2026-11-03 02:28:14,294 [INFO] redscanner: ============================================================
+2026-11-03 02:28:14,295 [INFO] redscanner.runner: Running: subfinder -d freetodolist.com -silent -all
+2026-11-03 02:28:44,542 [INFO] redscanner: subfinder found 8 subdomains
+2026-11-03 02:28:44,543 [INFO] redscanner.runner: Running: assetfinder freetodolist.com
+2026-11-03 02:28:45,089 [INFO] redscanner: assetfinder added 1 hostnames
+2026-11-03 02:28:45,090 [INFO] redscanner.runner: Running: httpx -l /tmp/tmp425v8dsl.txt -json -status-code -title -tech-detect -silent
+2026-11-03 02:28:45,386 [INFO] redscanner: Discovered 0 HTTP assets
+2026-11-03 02:28:45,387 [INFO] redscanner: ============================================================
+2026-11-03 02:28:45,387 [INFO] redscanner: PHASE: Historical URLs (waybackurls, gau)
+2026-11-03 02:28:45,387 [INFO] redscanner: ============================================================
+2026-11-03 02:28:45,388 [INFO] redscanner.runner: Running: waybackurls
+2026-11-03 02:28:55,702 [INFO] redscanner.runner: Running: gau autodiscover.freetodolist.com
+2026-11-03 02:30:51,706 [INFO] redscanner.runner: Running: waybackurls
+2026-11-03 02:31:01,899 [INFO] redscanner.runner: Running: gau cpanel.freetodolist.com
+2026-11-03 02:33:02,002 [ERROR] redscanner.runner: Tool timed out after 120s: gau
+2026-11-03 02:33:02,009 [INFO] redscanner.runner: Running: waybackurls
+2026-11-03 02:33:12,847 [INFO] redscanner.runner: Running: gau cpcalendars.freetodolist.com
+2026-11-03 02:35:12,950 [ERROR] redscanner.runner: Tool timed out after 120s: gau
+2026-11-03 02:35:12,956 [INFO] redscanner.runner: Running: waybackurls
+2026-11-03 02:35:23,148 [INFO] redscanner.runner: Running: gau cpcontacts.freetodolist.com
+2026-11-03 02:37:23,251 [ERROR] redscanner.runner: Tool timed out after 120s: gau
+2026-11-03 02:37:23,258 [INFO] redscanner.runner: Running: waybackurls
+2026-11-03 02:37:33,461 [INFO] redscanner.runner: Running: gau freetodolist.com
+2026-11-03 02:39:33,526 [ERROR] redscanner.runner: Tool timed out after 120s: gau
+2026-11-03 02:39:33,533 [INFO] redscanner.runner: Running: waybackurls
+2026-11-03 02:39:43,731 [INFO] redscanner.runner: Running: gau mail.freetodolist.com
+2026-11-03 02:41:43,806 [ERROR] redscanner.runner: Tool timed out after 120s: gau
+2026-11-03 02:41:43,812 [INFO] redscanner.runner: Running: waybackurls
+2026-11-03 02:41:54,002 [INFO] redscanner.runner: Running: gau webdisk.freetodolist.com
+2026-11-03 02:43:54,062 [ERROR] redscanner.runner: Tool timed out after 120s: gau
+2026-11-03 02:43:54,068 [INFO] redscanner.runner: Running: waybackurls
+2026-11-03 02:44:04,269 [INFO] redscanner.runner: Running: gau webmail.freetodolist.com
+2026-11-03 02:46:04,286 [ERROR] redscanner.runner: Tool timed out after 120s: gau
+2026-11-03 02:46:04,292 [INFO] redscanner.runner: Running: waybackurls
+2026-11-03 02:46:14,496 [INFO] redscanner.runner: Running: gau www.freetodolist.com
+2026-11-03 02:48:03,857 [INFO] redscanner: Wayback/gau collected 0 URLs (cap 200)
+2026-11-03 02:48:03,857 [INFO] redscanner: Collected 0 historical URLs for downstream scanners
+2026-11-03 02:48:03,857 [INFO] redscanner: ============================================================
+2026-11-03 02:48:03,858 [INFO] redscanner: PHASE: Port scan (naabu)
+2026-11-03 02:48:03,858 [INFO] redscanner: ============================================================
+2026-11-03 02:48:03,859 [INFO] redscanner.runner: Running: naabu -l output/freetodolist.com/20261103_022814/recon/naabu_hosts.txt -silent -top-ports 1000 -rate 500
+2026-11-03 02:48:17,878 [INFO] redscanner: naabu reported 6 open ports (info findings)
+2026-11-03 02:48:17,887 [INFO] redscanner: ============================================================
+2026-11-03 02:48:17,887 [INFO] redscanner: PHASE: Subdomain takeover / dangling DNS (WSTG-CONF-10)
+2026-11-03 02:48:17,887 [INFO] redscanner: ============================================================
+2026-11-03 02:48:21,179 [INFO] redscanner: Subdomain takeover scanner reported 0 findings
+2026-11-03 02:48:21,180 [INFO] redscanner: ============================================================
+2026-11-03 02:48:21,180 [INFO] redscanner: PHASE: Anti-bot / challenge-wall fingerprint (WSTG-INFO-08)
+2026-11-03 02:48:21,180 [INFO] redscanner: ============================================================
+2026-11-03 02:48:22,372 [INFO] redscanner: Anti-bot scanner reported 0 findings
+2026-11-03 02:48:22,372 [INFO] redscanner: Anti-bot scanner reported 0 findings
+2026-11-03 02:48:22,373 [INFO] redscanner: ============================================================
+2026-11-03 02:48:22,373 [INFO] redscanner: PHASE: Nuclei
+2026-11-03 02:48:22,373 [INFO] redscanner: ============================================================
+2026-11-03 02:48:22,374 [INFO] redscanner: Nuclei template exclude tags: dos,fuzz
+2026-11-03 02:48:22,375 [INFO] redscanner.runner: Running: nuclei -l /tmp/tmp3fzvcj91.txt -json -silent -severity critical,high,medium,low -rate-limit 50 -c 10 -etags dos,fuzz
+2026-11-03 02:48:22,683 [INFO] redscanner: Nuclei reported 0 findings
+2026-11-03 02:48:22,684 [INFO] redscanner: ============================================================
+2026-11-03 02:48:22,684 [INFO] redscanner: PHASE: Known-CVE read-only probes (CISA KEV)
+2026-11-03 02:48:22,684 [INFO] redscanner: ============================================================
+2026-11-03 02:48:23,681 [INFO] redscanner: CVE probe scanner reported 0 findings
+2026-11-03 02:48:23,682 [INFO] redscanner: CVE probe scanner reported 0 findings
+2026-11-03 02:48:23,682 [INFO] redscanner: ============================================================
+2026-11-03 02:48:23,682 [INFO] redscanner: PHASE: XSS (dalfox)
+2026-11-03 02:48:23,682 [INFO] redscanner: ============================================================
+2026-11-03 02:48:23,683 [INFO] redscanner.runner: Running: dalfox url https://freetodolist.com --format json --silence --timeout 30 --worker 10
+2026-11-03 02:48:23,931 [INFO] redscanner: Dalfox reported 0 findings
+2026-11-03 02:48:23,931 [INFO] redscanner: ============================================================
+2026-11-03 02:48:23,931 [INFO] redscanner: PHASE: SQLi (sqlmap)
+2026-11-03 02:48:23,931 [INFO] redscanner: ============================================================
+2026-11-03 02:48:23,932 [INFO] redscanner.runner: Running: sqlmap -u https://freetodolist.com --batch --smart --level 1 --risk 1 --technique=BEUST --output-dir output/freetodolist.com/20261103_022814/sqlmap --forms --crawl=0 --time-sec=5
+2026-11-03 02:48:29,216 [INFO] redscanner: SQLmap reported 2 findings
+2026-11-03 02:48:29,217 [INFO] redscanner: ============================================================
+2026-11-03 02:48:29,217 [INFO] redscanner: PHASE: API / secret patterns in JS
+2026-11-03 02:48:29,217 [INFO] redscanner: ============================================================
+2026-11-03 02:48:29,217 [INFO] redscanner.runner: Running: xcrawl3r -u https://freetodolist.com
+2026-11-03 02:48:30,359 [INFO] redscanner.runner: Running: curl -s -L --max-time 10 https://freetodolist.com/assets/application-9c2cc8a40d8058254e79f97c6774030639a0100d7bad18ac8501c1b628346593.js
+2026-11-03 02:48:30,726 [INFO] redscanner.runner: Running: curl -s -L --max-time 10 https://freetodolist.com/assets/turbo.min-cd3ce4205eaa3eb1f80c30fedaf47bccb15a7668eb53b1cb1a5e0dda16009d4d.js
+2026-11-03 02:48:31,362 [INFO] redscanner.runner: Running: curl -s -L --max-time 10 https://freetodolist.com/assets/stimulus.min-dd364f16ec9504dfb72672295637a1c8838773b01c0b441bd41008124c407894.js
+2026-11-03 02:48:31,869 [INFO] redscanner.runner: Running: curl -s -L --max-time 10 https://freetodolist.com/assets/stimulus-loading-3576ce92b149ad5d6959438c6f291e2426c86df3b874c525b30faad51b0d96b3.js
+2026-11-03 02:48:32,208 [INFO] redscanner.runner: Running: curl -s -L --max-time 10 https://freetodolist.com/assets/sortablejs-68686d1e12934ac42f22f33f54142790b1871ade677693308b23c8b38866f8c6.js
+2026-11-03 02:48:32,835 [INFO] redscanner.runner: Running: curl -s -L --max-time 10 https://freetodolist.com/assets/chartkick-8eb76e6cbdb540d495739fce84049fd038e59e7fd55c9e08e47b0b5a74b62db4.js
+2026-11-03 02:48:32,854 [INFO] redscanner.runner: Running: curl -s -L --max-time 10 https://freetodolist.com/assets/Chart.bundle-34c49f4b7464e81bdb4766d2cfa073403b76249d50b32c5829c706bf1e866cc6.js
+2026-11-03 02:48:34,208 [INFO] redscanner.runner: Running: curl -s -L --max-time 10 https://freetodolist.com/assets/controllers/application-368d98631bccbf2349e0d4f8269afb3fe9625118341966de054759d96ea86c7e.js
+2026-11-03 02:48:34,759 [INFO] redscanner.runner: Running: curl -s -L --max-time 10 https://freetodolist.com/assets/controllers/assistant_panel_controller-7b23d4116fbdb730613f7a0beef39f161de35a8e42fd8f90c17fe862c97786e5.js
+2026-11-03 02:48:35,047 [INFO] redscanner.runner: Running: curl -s -L --max-time 10 https://freetodolist.com/assets/controllers/autofocus_controller-d261c804af51c9c21a147db8da2c606a0bd9cc91d12feb17fe861c43c4c2ea71.js
+2026-11-03 02:48:35,373 [INFO] redscanner.runner: Running: curl -s -L --max-time 10 https://freetodolist.com/assets/controllers/autosubmit_controller-7f7df0ca91b756483576b2c54cfa7b5497102207620ea4404f93a25be6cd2ec2.js
+2026-11-03 02:48:35,703 [INFO] redscanner.runner: Running: curl -s -L --max-time 10 https://freetodolist.com/assets/controllers/bulk_due_date_controller-e6961e6b49d2f97608739c5cb5eabe737e69db9cf618675be3ae9f50d047fa27.js
+2026-11-03 02:48:36,019 [INFO] redscanner.runner: Running: curl -s -L --max-time 10 https://freetodolist.com/assets/controllers/bulk_select_controller-91a3a81e430c561d9f101c9275df7ac08c67eeda66cbeaf674e71dbe45fa65b2.js
+2026-11-03 02:48:36,307 [INFO] redscanner.runner: Running: curl -s -L --max-time 10 https://freetodolist.com/assets/controllers/date_selector_controller-09ab8b7bd5f7ffab00473efec450e5960bd08cb70b4b94e39d0035f5b66a5aca.js
+2026-11-03 02:48:36,628 [INFO] redscanner.runner: Running: curl -s -L --max-time 10 https://freetodolist.com/assets/controllers/dropdown_controller-b29140f204f86ebe79752456a4af12185195301dd654ff5a1ffcf27e61dcb7de.js
+2026-11-03 02:48:36,919 [INFO] redscanner.runner: Running: curl -s -L --max-time 10 https://freetodolist.com/assets/controllers/flash_toast_controller-6933e0367e64a0bf8ed811509d23570b593e6f764b37b04684274e07f738e148.js
+2026-11-03 02:48:37,260 [INFO] redscanner.runner: Running: curl -s -L --max-time 10 https://freetodolist.com/assets/controllers/hello_controller-549135e8e7c683a538c3d6d517339ba470fcfb79d62f738a0a089ba41851a554.js
+2026-11-03 02:48:37,587 [INFO] redscanner.runner: Running: curl -s -L --max-time 10 https://freetodolist.com/assets/controllers/index-9cb4fe6c8d51622e163ab744fbb163582ccf9114b072eb3634a6a495d2b682fc.js
+2026-11-03 02:48:37,922 [INFO] redscanner.runner: Running: curl -s -L --max-time 10 https://freetodolist.com/assets/controllers/item_modal_controller-8e34767bbdb8be55dbbd865fd297860444d204f8f3f243e0fb5edab57456e10d.js
+2026-11-03 02:48:38,223 [INFO] redscanner.runner: Running: curl -s -L --max-time 10 https://freetodolist.com/assets/controllers/list_background_picker_controller-e80c30cb798f5a34df621c6b59dc722618942921b6ed333f90b0a7475c382cf3.js
+2026-11-03 02:48:38,518 [INFO] redscanner: API leak scan reported 0 findings
+2026-11-03 02:48:38,518 [INFO] redscanner: ============================================================
+2026-11-03 02:48:38,518 [INFO] redscanner: PHASE: GraphQL endpoint / introspection audit (WSTG-APIT-01)
+2026-11-03 02:48:38,519 [INFO] redscanner: ============================================================
+2026-11-03 02:48:38,519 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} https://freetodolist.com/graphql
+2026-11-03 02:48:38,869 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} https://freetodolist.com/graphql/
+2026-11-03 02:48:39,161 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} https://freetodolist.com/api/graphql
+2026-11-03 02:48:39,523 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} https://freetodolist.com/v1/graphql
+2026-11-03 02:48:39,894 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} https://freetodolist.com/v2/graphql
+2026-11-03 02:48:40,236 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} https://freetodolist.com/query
+2026-11-03 02:48:40,550 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} https://freetodolist.com/graphiql
+2026-11-03 02:48:40,967 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} https://freetodolist.com/graphql/console
+2026-11-03 02:48:41,323 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} https://freetodolist.com/playground
+2026-11-03 02:48:41,684 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} https://freetodolist.com/api/gql
+2026-11-03 02:48:41,985 [INFO] redscanner: GraphQL scanner reported 0 findings
+2026-11-03 02:48:41,986 [INFO] redscanner: GraphQL scan reported 0 findings
+2026-11-03 02:48:41,987 [INFO] redscanner: ============================================================
+2026-11-03 02:48:41,987 [INFO] redscanner: PHASE: JWT / session token audit (WSTG-SESS-04)
+2026-11-03 02:48:41,987 [INFO] redscanner: ============================================================
+2026-11-03 02:48:42,718 [INFO] redscanner: JWT scanner reported 0 findings
+2026-11-03 02:48:42,719 [INFO] redscanner: JWT scanner reported 0 findings
+2026-11-03 02:48:42,719 [INFO] redscanner: ============================================================
+2026-11-03 02:48:42,719 [INFO] redscanner: PHASE: HTTP Security Headers (curl HEAD)
+2026-11-03 02:48:42,719 [INFO] redscanner: ============================================================
+2026-11-03 02:48:42,719 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 10 -A Mozilla/5.0 https://freetodolist.com
+2026-11-03 02:48:43,085 [INFO] redscanner: Header scanner reported 4 findings
+2026-11-03 02:48:43,088 [INFO] redscanner: ============================================================
+2026-11-03 02:48:43,089 [INFO] redscanner: PHASE: HTTP method audit (WSTG-CONF-06)
+2026-11-03 02:48:43,089 [INFO] redscanner: ============================================================
+2026-11-03 02:48:43,089 [INFO] redscanner.runner: Running: curl -s -i -X OPTIONS -L --max-time 30 -A Mozilla/5.0 https://freetodolist.com
+2026-11-03 02:48:43,432 [INFO] redscanner.runner: Running: curl -s -i -X TRACE -L --max-time 30 -A Mozilla/5.0 https://freetodolist.com
+2026-11-03 02:48:43,714 [INFO] redscanner: HTTP methods scanner reported 0 findings
+2026-11-03 02:48:43,715 [INFO] redscanner: ============================================================
+2026-11-03 02:48:43,715 [INFO] redscanner: PHASE: Open redirect audit (WSTG-CLIENT-04)
+2026-11-03 02:48:43,715 [INFO] redscanner: ============================================================
+2026-11-03 02:48:46,039 [INFO] redscanner: Open redirect scanner reported 0 findings (20 probes)
+2026-11-03 02:48:46,040 [INFO] redscanner: Open redirect scanner reported 0 findings
+2026-11-03 02:48:46,041 [INFO] redscanner: ============================================================
+2026-11-03 02:48:46,041 [INFO] redscanner: PHASE: CORS misconfiguration (WSTG-CLIENT-07)
+2026-11-03 02:48:46,041 [INFO] redscanner: ============================================================
+2026-11-03 02:48:46,042 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 -A Mozilla/5.0 https://freetodolist.com
+2026-11-03 02:48:46,440 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 -A Mozilla/5.0 -H Origin: https://evil.example.com https://freetodolist.com
+2026-11-03 02:48:46,867 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 -A Mozilla/5.0 -H Origin: null https://freetodolist.com
+2026-11-03 02:48:47,195 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 -A Mozilla/5.0 -H Origin: https://attacker-freetodolist.com https://freetodolist.com
+2026-11-03 02:48:47,577 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 -A Mozilla/5.0 -H Origin: https://evil.freetodolist.com https://freetodolist.com
+2026-11-03 02:48:47,956 [INFO] redscanner: CORS scanner reported 0 findings
+2026-11-03 02:48:47,957 [INFO] redscanner: ============================================================
+2026-11-03 02:48:47,957 [INFO] redscanner: PHASE: TLS/SSL assessment (WSTG-CRYP-01)
+2026-11-03 02:48:47,958 [INFO] redscanner: ============================================================
+2026-11-03 02:48:47,958 [INFO] redscanner: TLS scanner: using testssl.sh
+2026-11-03 02:48:47,958 [INFO] redscanner.runner: Running: testssl.sh --jsonfile /tmp/tmpj14z7e0e.json --severity LOW --quiet --color 0 --warnings off freetodolist.com:443
+2026-11-03 02:50:47,996 [ERROR] redscanner.runner: Tool timed out after 120s: testssl.sh
+2026-11-03 02:50:48,002 [WARNING] redscanner: testssl.sh: JSON parse error for freetodolist.com:443: Expecting ',' delimiter: line 23 column 1 (char 859)
+2026-11-03 02:50:48,002 [INFO] redscanner.runner: Running: openssl s_client -connect freetodolist.com:443 -servername freetodolist.com -tls1 -brief
+2026-11-03 02:50:48,208 [INFO] redscanner.runner: Running: openssl s_client -connect freetodolist.com:443 -servername freetodolist.com -tls1_1 -brief
+2026-11-03 02:50:48,424 [INFO] redscanner.runner: Running: openssl s_client -connect freetodolist.com:443 -servername freetodolist.com -brief
+2026-11-03 02:50:48,762 [INFO] redscanner.runner: Running: openssl s_client -connect freetodolist.com:443 -servername freetodolist.com -tls1_3 -brief
+2026-11-03 02:50:49,068 [INFO] redscanner: TLS scanner reported 1 findings
+2026-11-03 02:50:49,077 [INFO] redscanner: ============================================================
+2026-11-03 02:50:49,077 [INFO] redscanner: PHASE: Directory / file brute-force (WSTG-CONF-05)
+2026-11-03 02:50:49,077 [INFO] redscanner: ============================================================
+2026-11-03 02:50:49,077 [INFO] redscanner: dirbust: built-in probe of 85 high-value paths (concurrent)
+2026-11-03 02:50:52,247 [INFO] redscanner: dirbust: wordlist has 4752 lines — skipping -x extensions (use a smaller list to enable them)
+2026-11-03 02:50:52,247 [INFO] redscanner: dirbust: gobuster wordlist=/home/red/assets/wordlists/common.txt extensions=(none) timeout=150s
+2026-11-03 02:50:52,259 [INFO] redscanner: dirbust: detected gobuster v2-style CLI — using -m dir
+2026-11-03 02:50:52,260 [INFO] redscanner.runner: Running: gobuster -m dir -u https://freetodolist.com -w /home/red/assets/wordlists/common.txt -q -np -t 10 -to 10s -s 200,204,301,302,307,401,403 -a Mozilla/5.0
+2026-11-03 02:51:57,528 [INFO] redscanner: Dirbust scanner reported 25 findings
+2026-11-03 02:51:57,537 [INFO] redscanner: ============================================================
+2026-11-03 02:51:57,537 [INFO] redscanner: PHASE: CDN/WAF bypass tests
+2026-11-03 02:51:57,538 [INFO] redscanner: ============================================================
+2026-11-03 02:51:57,538 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 https://freetodolist.com
+2026-11-03 02:51:57,553 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H Host: freetodolist.com https://38.60.218.193/
+2026-11-03 02:51:57,607 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H X-Forwarded-For: 127.0.0.1 https://freetodolist.com
+2026-11-03 02:51:57,951 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H X-Real-IP: 127.0.0.1 https://freetodolist.com
+2026-11-03 02:51:58,379 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H X-Originating-IP: 127.0.0.1 https://freetodolist.com
+2026-11-03 02:51:58,699 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H True-Client-IP: 127.0.0.1 https://freetodolist.com
+2026-11-03 02:52:28,721 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H X-Client-IP: 127.0.0.1 https://freetodolist.com
+2026-11-03 02:52:29,088 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H CF-Connecting-IP: 127.0.0.1 https://freetodolist.com
+2026-11-03 02:52:29,502 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H Fastly-Client-Ip: 127.0.0.1 https://freetodolist.com
+2026-11-03 02:52:29,887 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H X-Cluster-Client-IP: 127.0.0.1 https://freetodolist.com
+2026-11-03 02:52:30,350 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H X-Forwarded-For: 0.0.0.0 https://freetodolist.com
+2026-11-03 02:52:30,764 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H X-Forwarded-For: ::1 https://freetodolist.com
+2026-11-03 02:52:31,159 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H Host: evil-canary-host.example.com https://freetodolist.com
+2026-11-03 02:52:31,561 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 https://freetodolist.com
+2026-11-03 02:52:31,944 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 https://freetodolist.com
+2026-11-03 02:52:32,292 [INFO] redscanner: CDN bypass scanner reported 1 findings
+2026-11-03 02:52:32,296 [INFO] redscanner: ============================================================
+2026-11-03 02:52:32,296 [INFO] redscanner: PHASE: Proxy trust-header bypass (WSTG-ATHZ-02)
+2026-11-03 02:52:32,296 [INFO] redscanner: ============================================================
+2026-11-03 02:52:33,006 [INFO] redscanner: Trust-header scanner reported 0 findings
+2026-11-03 02:52:33,007 [INFO] redscanner: Trust-header scanner reported 0 findings
+2026-11-03 02:52:33,008 [INFO] redscanner: ============================================================
+2026-11-03 02:52:33,008 [INFO] redscanner: PHASE: Nikto
+2026-11-03 02:52:33,008 [INFO] redscanner: ============================================================
+2026-11-03 02:52:33,010 [INFO] redscanner.runner: Running: nikto -h https://freetodolist.com -maxtime 60s -useragent Mozilla/5.0
+2026-11-03 02:52:33,142 [INFO] redscanner: nikto pass complete (1 hosts), parsed 0 lines
+2026-11-03 02:52:33,143 [INFO] redscanner: Nikto parsed 0 notable lines
+2026-11-03 02:52:33,144 [INFO] redscanner: ============================================================
+2026-11-03 02:52:33,144 [INFO] redscanner: Generating Reports
+2026-11-03 02:52:33,144 [INFO] redscanner: ============================================================
+2026-11-03 02:52:33,148 [INFO] redscanner.report: JSON report: output/freetodolist.com/20261103_022814/report.json
+2026-11-03 02:52:33,149 [INFO] redscanner.report: Surface JSON: output/freetodolist.com/20261103_022814/surface.json
+2026-11-03 02:52:33,152 [INFO] redscanner.report: Markdown report: output/freetodolist.com/20261103_022814/report.md
+2026-11-03 02:52:33,156 [INFO] redscanner.report: HTML report: output/freetodolist.com/20261103_022814/report.html
+2026-11-03 02:52:33,158 [INFO] redscanner.report: SARIF report: output/freetodolist.com/20261103_022814/report.sarif
+2026-11-03 02:52:33,160 [INFO] redscanner.report: CSV report: output/freetodolist.com/20261103_022814/report.csv
+2026-11-03 02:52:33,161 [INFO] redscanner.report: Reports written to output/freetodolist.com/20261103_022814
+2026-11-03 02:52:33,161 [INFO] redscanner: 
+2026-11-03 02:52:33,161 [INFO] redscanner: ============================================================
+2026-11-03 02:52:33,161 [INFO] redscanner: SCAN COMPLETE — 20261103_022814
+2026-11-03 02:52:33,161 [INFO] redscanner: Target: freetodolist.com
+2026-11-03 02:52:33,161 [INFO] redscanner: Duration: 1458.9s
+2026-11-03 02:52:33,161 [INFO] redscanner: Assets discovered: 0
+2026-11-03 02:52:33,161 [INFO] redscanner: Total findings: 39
+2026-11-03 02:52:33,162 [INFO] redscanner:   Critical: 2  High: 4  Medium: 2  Low: 22  Info: 9
+2026-11-03 02:52:33,162 [INFO] redscanner: Reports saved to: output/freetodolist.com/20261103_022814
+2026-11-03 02:52:33,162 [INFO] redscanner: ============================================================
+2026-11-03 02:52:33,162 [INFO] redscanner: Scan completed successfully — resume.cfg cleared
+2026-11-03 14:03:17,674 [WARNING] redscanner: Ignoring plan base_url https://freetodolist.com/ (host does not match target http://sec-test.skycloud.tw)
+2026-11-03 14:03:17,678 [INFO] redscanner: RedScanner v0.7.1 — scan 20261103_140317 against http://sec-test.skycloud.tw
+2026-11-03 14:03:17,678 [INFO] redscanner: Engagement plan: Red team engagement plan
+2026-11-03 14:03:17,678 [INFO] redscanner: Frameworks: MITRE ATT&CK (Enterprise + Cloud + Recon); PTES — Penetration Testing Execution Standard; OWASP Web Security Testing Guide (WSTG); NIST SP 800-115 — Technical Guide for Security Testing
+2026-11-03 14:03:17,678 [INFO] redscanner: Modules (ordered): recon, wayback, naabu, takeover, antibot, nuclei, cve_probe, xss, sqli, api_leak, graphql, jwt, header_check, http_methods, open_redirect, cors, tls, dirbust, cdn_bypass, trust_header, nikto
+2026-11-03 14:03:17,678 [INFO] redscanner: Output: output/http:/sec-test.skycloud.tw/20261103_140317
+2026-11-03 14:03:17,681 [INFO] redscanner: External tools on PATH: subfinder, httpx, assetfinder, xcrawl3r, waybackurls, gau, naabu, nuclei, dalfox, sqlmap, nikto, gobuster, ffuf, testssl.sh
+2026-11-03 14:03:17,681 [INFO] redscanner: ============================================================
+2026-11-03 14:03:17,681 [INFO] redscanner: PHASE: Reconnaissance (subfinder, assetfinder, httpx, xcrawl3r)
+2026-11-03 14:03:17,681 [INFO] redscanner: ============================================================
+2026-11-03 14:03:17,681 [INFO] redscanner.runner: Running: subfinder -d http://sec-test.skycloud.tw -silent -all
+2026-11-03 14:04:11,117 [INFO] redscanner: subfinder found 0 subdomains
+2026-11-03 14:04:11,119 [INFO] redscanner.runner: Running: assetfinder http://sec-test.skycloud.tw
+2026-11-03 14:04:11,407 [INFO] redscanner.runner: Running: httpx -l /tmp/tmpvne6xnis.txt -json -status-code -title -tech-detect -silent
+2026-11-03 14:04:11,702 [INFO] redscanner: Discovered 0 HTTP assets
+2026-11-03 14:04:11,703 [INFO] redscanner: ============================================================
+2026-11-03 14:04:11,703 [INFO] redscanner: PHASE: Historical URLs (waybackurls, gau)
+2026-11-03 14:04:11,703 [INFO] redscanner: ============================================================
+2026-11-03 14:04:11,704 [INFO] redscanner.runner: Running: waybackurls
+2026-11-03 14:04:21,904 [INFO] redscanner.runner: Running: gau http://sec-test.skycloud.tw
+2026-11-03 14:06:06,297 [INFO] redscanner: Wayback/gau collected 0 URLs (cap 200)
+2026-11-03 14:06:06,297 [INFO] redscanner: Collected 0 historical URLs for downstream scanners
+2026-11-03 14:06:06,298 [INFO] redscanner: ============================================================
+2026-11-03 14:06:06,298 [INFO] redscanner: PHASE: Port scan (naabu)
+2026-11-03 14:06:06,298 [INFO] redscanner: ============================================================
+2026-11-03 14:06:06,299 [INFO] redscanner.runner: Running: naabu -l output/http:/sec-test.skycloud.tw/20261103_140317/recon/naabu_hosts.txt -silent -top-ports 1000 -rate 500
+2026-11-03 14:06:14,318 [INFO] redscanner: naabu reported 0 open ports (info findings)
+2026-11-03 14:06:14,320 [INFO] redscanner: ============================================================
+2026-11-03 14:06:14,320 [INFO] redscanner: PHASE: Subdomain takeover / dangling DNS (WSTG-CONF-10)
+2026-11-03 14:06:14,320 [INFO] redscanner: ============================================================
+2026-11-03 14:06:17,158 [INFO] redscanner: Subdomain takeover scanner reported 0 findings
+2026-11-03 14:06:17,159 [INFO] redscanner: ============================================================
+2026-11-03 14:06:17,159 [INFO] redscanner: PHASE: Anti-bot / challenge-wall fingerprint (WSTG-INFO-08)
+2026-11-03 14:06:17,159 [INFO] redscanner: ============================================================
+2026-11-03 14:06:17,198 [INFO] redscanner: Anti-bot scanner reported 0 findings
+2026-11-03 14:06:17,199 [INFO] redscanner: Anti-bot scanner reported 0 findings
+2026-11-03 14:06:17,199 [INFO] redscanner: ============================================================
+2026-11-03 14:06:17,199 [INFO] redscanner: PHASE: Nuclei
+2026-11-03 14:06:17,199 [INFO] redscanner: ============================================================
+2026-11-03 14:06:17,200 [INFO] redscanner: Nuclei template exclude tags: dos,fuzz
+2026-11-03 14:06:17,201 [INFO] redscanner.runner: Running: nuclei -l /tmp/tmp6jeakq70.txt -json -silent -severity critical,high,medium,low -rate-limit 50 -c 10 -etags dos,fuzz
+2026-11-03 14:06:17,517 [INFO] redscanner: Nuclei reported 0 findings
+2026-11-03 14:06:17,518 [INFO] redscanner: ============================================================
+2026-11-03 14:06:17,518 [INFO] redscanner: PHASE: Known-CVE read-only probes (CISA KEV)
+2026-11-03 14:06:17,519 [INFO] redscanner: ============================================================
+2026-11-03 14:06:17,588 [INFO] redscanner: CVE probe scanner reported 0 findings
+2026-11-03 14:06:17,588 [INFO] redscanner: CVE probe scanner reported 0 findings
+2026-11-03 14:06:17,589 [INFO] redscanner: ============================================================
+2026-11-03 14:06:17,589 [INFO] redscanner: PHASE: XSS (dalfox)
+2026-11-03 14:06:17,589 [INFO] redscanner: ============================================================
+2026-11-03 14:06:17,590 [INFO] redscanner.runner: Running: dalfox url http://http://sec-test.skycloud.tw --format json --silence --timeout 30 --worker 10
+2026-11-03 14:06:17,844 [INFO] redscanner: Dalfox reported 0 findings
+2026-11-03 14:06:17,844 [INFO] redscanner: ============================================================
+2026-11-03 14:06:17,845 [INFO] redscanner: PHASE: SQLi (sqlmap)
+2026-11-03 14:06:17,845 [INFO] redscanner: ============================================================
+2026-11-03 14:06:17,845 [INFO] redscanner.runner: Running: sqlmap -u http://http://sec-test.skycloud.tw --batch --smart --level 1 --risk 1 --technique=BEUST --output-dir output/http:/sec-test.skycloud.tw/20261103_140317/sqlmap --forms --crawl=0 --time-sec=5
+2026-11-03 14:06:18,297 [INFO] redscanner: SQLmap reported 0 findings
+2026-11-03 14:06:18,298 [INFO] redscanner: ============================================================
+2026-11-03 14:06:18,298 [INFO] redscanner: PHASE: API / secret patterns in JS
+2026-11-03 14:06:18,298 [INFO] redscanner: ============================================================
+2026-11-03 14:06:18,299 [INFO] redscanner.runner: Running: xcrawl3r -u http://http://sec-test.skycloud.tw
+2026-11-03 14:06:18,635 [INFO] redscanner: API leak scan reported 0 findings
+2026-11-03 14:06:18,635 [INFO] redscanner: ============================================================
+2026-11-03 14:06:18,635 [INFO] redscanner: PHASE: GraphQL endpoint / introspection audit (WSTG-APIT-01)
+2026-11-03 14:06:18,636 [INFO] redscanner: ============================================================
+2026-11-03 14:06:18,636 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} http://http://sec-test.skycloud.tw/graphql
+2026-11-03 14:06:18,654 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} http://http://sec-test.skycloud.tw/graphql/
+2026-11-03 14:06:18,672 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} http://http://sec-test.skycloud.tw/api/graphql
+2026-11-03 14:06:18,690 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} http://http://sec-test.skycloud.tw/v1/graphql
+2026-11-03 14:06:18,709 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} http://http://sec-test.skycloud.tw/v2/graphql
+2026-11-03 14:06:18,729 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} http://http://sec-test.skycloud.tw/query
+2026-11-03 14:06:18,748 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} http://http://sec-test.skycloud.tw/graphiql
+2026-11-03 14:06:18,767 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} http://http://sec-test.skycloud.tw/graphql/console
+2026-11-03 14:06:18,786 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} http://http://sec-test.skycloud.tw/playground
+2026-11-03 14:06:18,805 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} http://http://sec-test.skycloud.tw/api/gql
+2026-11-03 14:06:18,822 [INFO] redscanner: GraphQL scanner reported 0 findings
+2026-11-03 14:06:18,823 [INFO] redscanner: GraphQL scan reported 0 findings
+2026-11-03 14:06:18,824 [INFO] redscanner: ============================================================
+2026-11-03 14:06:18,824 [INFO] redscanner: PHASE: JWT / session token audit (WSTG-SESS-04)
+2026-11-03 14:06:18,824 [INFO] redscanner: ============================================================
+2026-11-03 14:06:18,843 [INFO] redscanner: JWT scanner reported 0 findings
+2026-11-03 14:06:18,843 [INFO] redscanner: JWT scanner reported 0 findings
+2026-11-03 14:06:18,844 [INFO] redscanner: ============================================================
+2026-11-03 14:06:18,844 [INFO] redscanner: PHASE: HTTP Security Headers (curl HEAD)
+2026-11-03 14:06:18,845 [INFO] redscanner: ============================================================
+2026-11-03 14:06:18,845 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 10 -A Mozilla/5.0 http://http://sec-test.skycloud.tw
+2026-11-03 14:06:18,863 [WARNING] redscanner: header_check: could not fetch headers for http://http://sec-test.skycloud.tw
+2026-11-03 14:06:18,864 [INFO] redscanner: Header scanner reported 0 findings
+2026-11-03 14:06:18,864 [INFO] redscanner: ============================================================
+2026-11-03 14:06:18,865 [INFO] redscanner: PHASE: HTTP method audit (WSTG-CONF-06)
+2026-11-03 14:06:18,865 [INFO] redscanner: ============================================================
+2026-11-03 14:06:18,865 [INFO] redscanner.runner: Running: curl -s -i -X OPTIONS -L --max-time 30 -A Mozilla/5.0 http://http://sec-test.skycloud.tw
+2026-11-03 14:06:18,884 [WARNING] redscanner: http_methods: OPTIONS request failed for http://http://sec-test.skycloud.tw
+2026-11-03 14:06:18,885 [INFO] redscanner.runner: Running: curl -s -i -X TRACE -L --max-time 30 -A Mozilla/5.0 http://http://sec-test.skycloud.tw
+2026-11-03 14:06:18,903 [INFO] redscanner: HTTP methods scanner reported 0 findings
+2026-11-03 14:06:18,904 [INFO] redscanner: ============================================================
+2026-11-03 14:06:18,904 [INFO] redscanner: PHASE: Open redirect audit (WSTG-CLIENT-04)
+2026-11-03 14:06:18,904 [INFO] redscanner: ============================================================
+2026-11-03 14:06:18,973 [INFO] redscanner: Open redirect scanner reported 0 findings (20 probes)
+2026-11-03 14:06:18,974 [INFO] redscanner: Open redirect scanner reported 0 findings
+2026-11-03 14:06:18,975 [INFO] redscanner: ============================================================
+2026-11-03 14:06:18,975 [INFO] redscanner: PHASE: CORS misconfiguration (WSTG-CLIENT-07)
+2026-11-03 14:06:18,975 [INFO] redscanner: ============================================================
+2026-11-03 14:06:18,975 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 -A Mozilla/5.0 http://http://sec-test.skycloud.tw
+2026-11-03 14:06:18,996 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 -A Mozilla/5.0 -H Origin: https://evil.example.com http://http://sec-test.skycloud.tw
+2026-11-03 14:06:19,014 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 -A Mozilla/5.0 -H Origin: null http://http://sec-test.skycloud.tw
+2026-11-03 14:06:19,033 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 -A Mozilla/5.0 -H Origin: https://attacker-http http://http://sec-test.skycloud.tw
+2026-11-03 14:06:19,050 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 -A Mozilla/5.0 -H Origin: https://evil.http http://http://sec-test.skycloud.tw
+2026-11-03 14:06:19,068 [INFO] redscanner: CORS scanner reported 0 findings
+2026-11-03 14:06:19,069 [INFO] redscanner: ============================================================
+2026-11-03 14:06:19,069 [INFO] redscanner: PHASE: TLS/SSL assessment (WSTG-CRYP-01)
+2026-11-03 14:06:19,070 [INFO] redscanner: ============================================================
+2026-11-03 14:06:19,070 [INFO] redscanner: TLS scanner: using testssl.sh
+2026-11-03 14:06:19,070 [INFO] redscanner.runner: Running: testssl.sh --jsonfile /tmp/tmpeeooyll_.json --severity LOW --quiet --color 0 --warnings off http:443
+2026-11-03 14:06:25,429 [WARNING] redscanner: testssl.sh: JSON parse error for http:443: Expecting ',' delimiter: line 16 column 1 (char 566)
+2026-11-03 14:06:25,429 [INFO] redscanner.runner: Running: openssl s_client -connect http:443 -servername http -tls1 -brief
+2026-11-03 14:06:25,479 [INFO] redscanner.runner: Running: openssl s_client -connect http:443 -servername http -tls1_1 -brief
+2026-11-03 14:06:25,514 [INFO] redscanner.runner: Running: openssl s_client -connect http:443 -servername http -brief
+2026-11-03 14:06:25,563 [INFO] redscanner.runner: Running: openssl s_client -connect http:443 -servername http -tls1_3 -brief
+2026-11-03 14:06:25,612 [INFO] redscanner: TLS scanner reported 1 findings
+2026-11-03 14:06:25,620 [INFO] redscanner: ============================================================
+2026-11-03 14:06:25,620 [INFO] redscanner: PHASE: Directory / file brute-force (WSTG-CONF-05)
+2026-11-03 14:06:25,620 [INFO] redscanner: ============================================================
+2026-11-03 14:06:25,620 [INFO] redscanner: dirbust: built-in probe of 85 high-value paths (concurrent)
+2026-11-03 14:06:25,835 [INFO] redscanner: dirbust: wordlist has 4752 lines — skipping -x extensions (use a smaller list to enable them)
+2026-11-03 14:06:25,836 [INFO] redscanner: dirbust: gobuster wordlist=/home/red/assets/wordlists/common.txt extensions=(none) timeout=150s
+2026-11-03 14:06:25,847 [INFO] redscanner: dirbust: detected gobuster v2-style CLI — using -m dir
+2026-11-03 14:06:25,847 [INFO] redscanner.runner: Running: gobuster -m dir -u http://http://sec-test.skycloud.tw -w /home/red/assets/wordlists/common.txt -q -np -t 10 -to 10s -s 200,204,301,302,307,401,403 -a Mozilla/5.0
+2026-11-03 14:06:25,865 [INFO] redscanner: Dirbust scanner reported 0 findings
+2026-11-03 14:06:25,866 [INFO] redscanner: ============================================================
+2026-11-03 14:06:25,867 [INFO] redscanner: PHASE: CDN/WAF bypass tests
+2026-11-03 14:06:25,867 [INFO] redscanner: ============================================================
+2026-11-03 14:06:25,867 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 http://http://sec-test.skycloud.tw
+2026-11-03 14:06:25,886 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H Host: http http://38.60.218.193//sec-test.skycloud.tw
+2026-11-03 14:06:26,024 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H X-Forwarded-For: 127.0.0.1 http://http://sec-test.skycloud.tw
+2026-11-03 14:06:26,042 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H X-Real-IP: 127.0.0.1 http://http://sec-test.skycloud.tw
+2026-11-03 14:06:26,060 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H X-Originating-IP: 127.0.0.1 http://http://sec-test.skycloud.tw
+2026-11-03 14:06:26,079 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H True-Client-IP: 127.0.0.1 http://http://sec-test.skycloud.tw
+2026-11-03 14:06:26,097 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H X-Client-IP: 127.0.0.1 http://http://sec-test.skycloud.tw
+2026-11-03 14:06:26,114 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H CF-Connecting-IP: 127.0.0.1 http://http://sec-test.skycloud.tw
+2026-11-03 14:06:26,133 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H Fastly-Client-Ip: 127.0.0.1 http://http://sec-test.skycloud.tw
+2026-11-03 14:06:26,151 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H X-Cluster-Client-IP: 127.0.0.1 http://http://sec-test.skycloud.tw
+2026-11-03 14:06:26,170 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H X-Forwarded-For: 0.0.0.0 http://http://sec-test.skycloud.tw
+2026-11-03 14:06:26,188 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H X-Forwarded-For: ::1 http://http://sec-test.skycloud.tw
+2026-11-03 14:06:26,206 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H Host: evil-canary-host.example.com http://http://sec-test.skycloud.tw
+2026-11-03 14:06:26,224 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 http://http://sec-test.skycloud.tw
+2026-11-03 14:06:26,242 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 http://http://sec-test.skycloud.tw
+2026-11-03 14:06:26,260 [INFO] redscanner: CDN bypass scanner reported 2 findings
+2026-11-03 14:06:26,263 [INFO] redscanner: ============================================================
+2026-11-03 14:06:26,263 [INFO] redscanner: PHASE: Proxy trust-header bypass (WSTG-ATHZ-02)
+2026-11-03 14:06:26,263 [INFO] redscanner: ============================================================
+2026-11-03 14:06:26,309 [INFO] redscanner: Trust-header scanner reported 0 findings
+2026-11-03 14:06:26,309 [INFO] redscanner: Trust-header scanner reported 0 findings
+2026-11-03 14:06:26,310 [INFO] redscanner: ============================================================
+2026-11-03 14:06:26,310 [INFO] redscanner: PHASE: Nikto
+2026-11-03 14:06:26,310 [INFO] redscanner: ============================================================
+2026-11-03 14:06:26,312 [INFO] redscanner.runner: Running: nikto -h http://http://sec-test.skycloud.tw -maxtime 60s -useragent Mozilla/5.0
+2026-11-03 14:06:26,442 [INFO] redscanner: nikto pass complete (1 hosts), parsed 0 lines
+2026-11-03 14:06:26,443 [INFO] redscanner: Nikto parsed 0 notable lines
+2026-11-03 14:06:26,443 [INFO] redscanner: ============================================================
+2026-11-03 14:06:26,444 [INFO] redscanner: Generating Reports
+2026-11-03 14:06:26,444 [INFO] redscanner: ============================================================
+2026-11-03 14:06:26,445 [INFO] redscanner.report: JSON report: output/http:/sec-test.skycloud.tw/20261103_140317/report.json
+2026-11-03 14:06:26,445 [INFO] redscanner.report: Surface JSON: output/http:/sec-test.skycloud.tw/20261103_140317/surface.json
+2026-11-03 14:06:26,446 [INFO] redscanner.report: Markdown report: output/http:/sec-test.skycloud.tw/20261103_140317/report.md
+2026-11-03 14:06:26,448 [INFO] redscanner.report: HTML report: output/http:/sec-test.skycloud.tw/20261103_140317/report.html
+2026-11-03 14:06:26,449 [INFO] redscanner.report: SARIF report: output/http:/sec-test.skycloud.tw/20261103_140317/report.sarif
+2026-11-03 14:06:26,449 [INFO] redscanner.report: CSV report: output/http:/sec-test.skycloud.tw/20261103_140317/report.csv
+2026-11-03 14:06:26,450 [INFO] redscanner.report: Reports written to output/http:/sec-test.skycloud.tw/20261103_140317
+2026-11-03 14:06:26,450 [INFO] redscanner: 
+2026-11-03 14:06:26,450 [INFO] redscanner: ============================================================
+2026-11-03 14:06:26,450 [INFO] redscanner: SCAN COMPLETE — 20261103_140317
+2026-11-03 14:06:26,450 [INFO] redscanner: Target: http://sec-test.skycloud.tw
+2026-11-03 14:06:26,451 [INFO] redscanner: Duration: 188.8s
+2026-11-03 14:06:26,451 [INFO] redscanner: Assets discovered: 0
+2026-11-03 14:06:26,451 [INFO] redscanner: Total findings: 3
+2026-11-03 14:06:26,451 [INFO] redscanner:   Critical: 0  High: 1  Medium: 0  Low: 0  Info: 2
+2026-11-03 14:06:26,451 [INFO] redscanner: Reports saved to: output/http:/sec-test.skycloud.tw/20261103_140317
+2026-11-03 14:06:26,451 [INFO] redscanner: ============================================================
+2026-11-03 14:06:26,452 [INFO] redscanner: Scan completed successfully — resume.cfg cleared
+2026-12-01 01:37:14,494 [INFO] redscanner: RedScanner v0.9.0 — scan 20261201_013714 against freetodolist.com
+2026-12-01 01:37:14,494 [INFO] redscanner: Engagement plan: Red team engagement plan
+2026-12-01 01:37:14,495 [INFO] redscanner: Frameworks: MITRE ATT&CK (Enterprise + Cloud + Recon); PTES — Penetration Testing Execution Standard; OWASP Web Security Testing Guide (WSTG); NIST SP 800-115 — Technical Guide for Security Testing
+2026-12-01 01:37:14,495 [INFO] redscanner: Modules (ordered): recon, wayback, naabu, takeover, antibot, tech_fingerprint, nuclei, cve_probe, xss, sqli, api_leak, js_secrets, graphql, jwt, header_check, http_methods, open_redirect, ssrf, cors, tls, dirbust, cdn_bypass, trust_header, nikto
+2026-12-01 01:37:14,495 [INFO] redscanner: Output: output/freetodolist.com/20261201_013714
+2026-12-01 01:37:14,497 [INFO] redscanner: External tools on PATH: subfinder, httpx, assetfinder, xcrawl3r, waybackurls, gau, naabu, nuclei, dalfox, sqlmap, nikto, gobuster, ffuf, testssl.sh
+2026-12-01 01:37:14,498 [INFO] redscanner: ============================================================
+2026-12-01 01:37:14,498 [INFO] redscanner: PHASE: Reconnaissance (subfinder, assetfinder, httpx, xcrawl3r)
+2026-12-01 01:37:14,498 [INFO] redscanner: ============================================================
+2026-12-01 01:37:14,498 [INFO] redscanner.runner: Running: subfinder -d freetodolist.com -silent -all
+2026-12-01 01:37:35,538 [WARNING] asyncio: Loop <_UnixSelectorEventLoop running=False closed=True debug=False> that handles pid 3636322 is closed
+2026-12-01 01:43:44,912 [INFO] redscanner: RedScanner v0.9.0 — scan 20261201_014344 against freetodolist.com
+2026-12-01 01:43:44,913 [INFO] redscanner: Engagement plan: Red team engagement plan
+2026-12-01 01:43:44,913 [INFO] redscanner: Frameworks: MITRE ATT&CK (Enterprise + Cloud + Recon); PTES — Penetration Testing Execution Standard; OWASP Web Security Testing Guide (WSTG); NIST SP 800-115 — Technical Guide for Security Testing
+2026-12-01 01:43:44,913 [INFO] redscanner: Modules (ordered): recon, wayback, naabu, takeover, antibot, tech_fingerprint, nuclei, cve_probe, xss, sqli, api_leak, js_secrets, graphql, jwt, header_check, http_methods, open_redirect, ssrf, cors, tls, dirbust, cdn_bypass, trust_header, nikto
+2026-12-01 01:43:44,913 [INFO] redscanner: Output: output/freetodolist.com/20261201_014344
+2026-12-01 01:43:44,915 [INFO] redscanner: External tools on PATH: subfinder, httpx, assetfinder, xcrawl3r, waybackurls, gau, naabu, nuclei, dalfox, sqlmap, nikto, gobuster, ffuf, testssl.sh
+2026-12-01 01:43:44,915 [INFO] redscanner: ============================================================
+2026-12-01 01:43:44,916 [INFO] redscanner: PHASE: Reconnaissance (subfinder, assetfinder, httpx, xcrawl3r)
+2026-12-01 01:43:44,916 [INFO] redscanner: ============================================================
+2026-12-01 01:43:44,916 [INFO] redscanner.runner: Running: subfinder -d freetodolist.com -silent -all
+2026-12-01 01:44:12,043 [INFO] redscanner: subfinder found 8 subdomains
+2026-12-01 01:44:12,045 [INFO] redscanner.runner: Running: assetfinder freetodolist.com
+2026-12-01 01:44:13,117 [INFO] redscanner: assetfinder added 1 hostnames
+2026-12-01 01:44:13,119 [INFO] redscanner.runner: Running: httpx -l /tmp/tmpvles_e7d.txt -json -status-code -title -tech-detect -silent
+2026-12-01 01:44:13,419 [INFO] redscanner: Discovered 0 HTTP assets
+2026-12-01 01:44:13,419 [INFO] redscanner: ============================================================
+2026-12-01 01:44:13,420 [INFO] redscanner: PHASE: Historical URLs (waybackurls, gau)
+2026-12-01 01:44:13,420 [INFO] redscanner: ============================================================
+2026-12-01 01:44:13,421 [INFO] redscanner.runner: Running: waybackurls
+2026-12-01 01:44:23,613 [INFO] redscanner.runner: Running: gau autodiscover.freetodolist.com
+2026-12-01 01:46:11,246 [INFO] redscanner.runner: Running: waybackurls
+2026-12-01 01:46:18,067 [INFO] redscanner.runner: Running: gau cpanel.freetodolist.com
+2026-12-01 01:48:18,120 [ERROR] redscanner.runner: Tool timed out after 120s: gau
+2026-12-01 01:48:18,126 [INFO] redscanner.runner: Running: waybackurls
+2026-12-01 01:48:28,068 [INFO] redscanner.runner: Running: gau cpcalendars.freetodolist.com
+2026-12-01 01:50:28,171 [ERROR] redscanner.runner: Tool timed out after 120s: gau
+2026-12-01 01:50:28,177 [INFO] redscanner.runner: Running: waybackurls
+2026-12-01 01:50:36,551 [INFO] redscanner.runner: Running: gau cpcontacts.freetodolist.com
+2026-12-01 01:52:19,085 [INFO] redscanner.runner: Running: waybackurls
+2026-12-01 01:52:26,296 [INFO] redscanner.runner: Running: gau freetodolist.com
+2026-12-01 01:54:20,002 [INFO] redscanner.runner: Running: waybackurls
+2026-12-01 01:54:23,698 [INFO] redscanner.runner: Running: gau mail.freetodolist.com
+2026-12-01 01:56:23,801 [ERROR] redscanner.runner: Tool timed out after 120s: gau
+2026-12-01 01:56:23,807 [INFO] redscanner.runner: Running: waybackurls
+2026-12-01 01:56:32,981 [INFO] redscanner.runner: Running: gau webdisk.freetodolist.com
+2026-12-01 01:57:38,755 [WARNING] asyncio: Loop <_UnixSelectorEventLoop running=False closed=True debug=False> that handles pid 3642054 is closed
+2026-12-01 01:57:39,693 [INFO] redscanner: RedScanner v0.9.0 — scan 20261201_015739 against freetodolist.com
+2026-12-01 01:57:39,693 [INFO] redscanner: Engagement plan: Red team engagement plan
+2026-12-01 01:57:39,693 [INFO] redscanner: Frameworks: MITRE ATT&CK (Enterprise + Cloud + Recon); PTES — Penetration Testing Execution Standard; OWASP Web Security Testing Guide (WSTG); NIST SP 800-115 — Technical Guide for Security Testing
+2026-12-01 01:57:39,693 [INFO] redscanner: Modules (ordered): recon, wayback, naabu, takeover, antibot, tech_fingerprint, nuclei, cve_probe, xss, sqli, api_leak, js_secrets, graphql, jwt, header_check, http_methods, open_redirect, ssrf, cors, tls, dirbust, cdn_bypass, trust_header, nikto
+2026-12-01 01:57:39,693 [INFO] redscanner: Output: output/freetodolist.com/20261201_015739
+2026-12-01 01:57:39,696 [INFO] redscanner: External tools on PATH: subfinder, httpx, assetfinder, xcrawl3r, waybackurls, gau, naabu, nuclei, dalfox, sqlmap, nikto, gobuster, ffuf, testssl.sh
+2026-12-01 01:57:39,696 [INFO] redscanner: ============================================================
+2026-12-01 01:57:39,696 [INFO] redscanner: PHASE: Reconnaissance (subfinder, assetfinder, httpx, xcrawl3r)
+2026-12-01 01:57:39,696 [INFO] redscanner: ============================================================
+2026-12-01 01:57:39,696 [INFO] redscanner.runner: Running: subfinder -d freetodolist.com -silent -timeout 30
+2026-12-01 01:58:06,080 [INFO] redscanner: subfinder found 8 subdomains
+2026-12-01 01:58:06,717 [INFO] redscanner: assetfinder added 1 hostnames
+2026-12-01 01:58:06,718 [INFO] redscanner.runner: Running: httpx -l /tmp/tmp8j33vksw.txt -json -status-code -title -tech-detect -silent -timeout 5 -threads 25
+2026-12-01 01:58:07,007 [INFO] redscanner: Discovered 0 HTTP assets
+2026-12-01 01:58:07,008 [INFO] redscanner: ============================================================
+2026-12-01 01:58:07,008 [INFO] redscanner: PHASE: Historical URLs (waybackurls, gau)
+2026-12-01 01:58:07,008 [INFO] redscanner: ============================================================
+2026-12-01 01:58:07,009 [INFO] redscanner: Wayback/gau: querying 3 host(s) (cap 50 URLs, 25s tool timeout)
+2026-12-01 01:59:22,110 [INFO] redscanner: Wayback/gau collected 0 URLs (cap 50)
+2026-12-01 01:59:22,111 [INFO] redscanner: Collected 0 historical URLs for downstream scanners
+2026-12-01 01:59:22,111 [INFO] redscanner: ============================================================
+2026-12-01 01:59:22,111 [INFO] redscanner: PHASE: Port scan (naabu)
+2026-12-01 01:59:22,111 [INFO] redscanner: ============================================================
+2026-12-01 01:59:28,394 [INFO] redscanner: naabu reported 6 open ports (info findings)
+2026-12-01 01:59:28,402 [INFO] redscanner: ============================================================
+2026-12-01 01:59:28,402 [INFO] redscanner: PHASE: Subdomain takeover / dangling DNS (WSTG-CONF-10)
+2026-12-01 01:59:28,402 [INFO] redscanner: ============================================================
+2026-12-01 01:59:33,823 [INFO] redscanner: Subdomain takeover scanner reported 0 findings
+2026-12-01 01:59:33,824 [INFO] redscanner: ============================================================
+2026-12-01 01:59:33,824 [INFO] redscanner: PHASE: Anti-bot / challenge-wall fingerprint (WSTG-INFO-08)
+2026-12-01 01:59:33,824 [INFO] redscanner: ============================================================
+2026-12-01 01:59:35,451 [INFO] redscanner: Anti-bot scanner reported 0 findings
+2026-12-01 01:59:35,452 [INFO] redscanner: Anti-bot scanner reported 0 findings
+2026-12-01 01:59:35,452 [INFO] redscanner: ============================================================
+2026-12-01 01:59:35,453 [INFO] redscanner: PHASE: Tech stack fingerprint / version disclosure (WSTG-INFO-02)
+2026-12-01 01:59:35,453 [INFO] redscanner: ============================================================
+2026-12-01 01:59:36,115 [INFO] redscanner: Tech fingerprint scanner reported 1 findings
+2026-12-01 01:59:36,117 [INFO] redscanner: Tech fingerprint scan reported 1 findings
+2026-12-01 01:59:36,118 [INFO] redscanner: ============================================================
+2026-12-01 01:59:36,118 [INFO] redscanner: PHASE: Nuclei
+2026-12-01 01:59:36,118 [INFO] redscanner: ============================================================
+2026-12-01 01:59:36,118 [INFO] redscanner: Nuclei template exclude tags: dos,fuzz
+2026-12-01 01:59:36,118 [INFO] redscanner.runner: Running: nuclei -l /tmp/tmpqo1n26k1.txt -json -silent -severity critical,high,medium,low -rate-limit 50 -c 10 -etags dos,fuzz
+2026-12-01 01:59:36,415 [INFO] redscanner: Nuclei reported 0 findings
+2026-12-01 01:59:36,416 [INFO] redscanner: ============================================================
+2026-12-01 01:59:36,416 [INFO] redscanner: PHASE: Known-CVE read-only probes (CISA KEV)
+2026-12-01 01:59:36,416 [INFO] redscanner: ============================================================
+2026-12-01 01:59:36,423 [INFO] redscanner: cve_probe: loaded 12 external check(s) from cve_probes.json
+2026-12-01 01:59:39,711 [INFO] redscanner: CVE probe scanner reported 0 findings
+2026-12-01 01:59:39,712 [INFO] redscanner: CVE probe scanner reported 0 findings
+2026-12-01 01:59:39,712 [INFO] redscanner: ============================================================
+2026-12-01 01:59:39,713 [INFO] redscanner: PHASE: XSS (dalfox)
+2026-12-01 01:59:39,713 [INFO] redscanner: ============================================================
+2026-12-01 01:59:40,693 [INFO] redscanner: Dalfox reported 0 findings
+2026-12-01 01:59:40,694 [INFO] redscanner: ============================================================
+2026-12-01 01:59:40,694 [INFO] redscanner: PHASE: SQLi (sqlmap)
+2026-12-01 01:59:40,694 [INFO] redscanner: ============================================================
+2026-12-01 01:59:45,754 [INFO] redscanner: SQLmap reported 1 findings
+2026-12-01 01:59:45,754 [INFO] redscanner: ============================================================
+2026-12-01 01:59:45,754 [INFO] redscanner: PHASE: API / secret patterns in JS
+2026-12-01 01:59:45,754 [INFO] redscanner: ============================================================
+2026-12-01 01:59:58,884 [INFO] redscanner: API leak scan reported 0 findings
+2026-12-01 01:59:58,884 [INFO] redscanner: ============================================================
+2026-12-01 01:59:58,885 [INFO] redscanner: PHASE: JS bundle source-map / config exposure (React/Next)
+2026-12-01 01:59:58,885 [INFO] redscanner: ============================================================
+2026-12-01 01:59:59,905 [INFO] redscanner: JS secrets scanner reported 0 findings
+2026-12-01 01:59:59,906 [INFO] redscanner: JS secrets scanner reported 0 findings
+2026-12-01 01:59:59,907 [INFO] redscanner: ============================================================
+2026-12-01 01:59:59,907 [INFO] redscanner: PHASE: GraphQL endpoint / introspection audit (WSTG-APIT-01)
+2026-12-01 01:59:59,907 [INFO] redscanner: ============================================================
+2026-12-01 01:59:59,908 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} https://freetodolist.com/graphql
+2026-12-01 02:00:00,340 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} https://freetodolist.com/graphql/
+2026-12-01 02:00:01,020 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} https://freetodolist.com/api/graphql
+2026-12-01 02:00:01,413 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} https://freetodolist.com/v1/graphql
+2026-12-01 02:00:01,731 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} https://freetodolist.com/v2/graphql
+2026-12-01 02:00:02,139 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} https://freetodolist.com/query
+2026-12-01 02:00:02,473 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} https://freetodolist.com/graphiql
+2026-12-01 02:00:03,525 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} https://freetodolist.com/graphql/console
+2026-12-01 02:00:03,926 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} https://freetodolist.com/playground
+2026-12-01 02:00:04,229 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} https://freetodolist.com/api/gql
+2026-12-01 02:00:04,519 [INFO] redscanner: GraphQL scanner reported 0 findings
+2026-12-01 02:00:04,520 [INFO] redscanner: GraphQL scan reported 0 findings
+2026-12-01 02:00:04,521 [INFO] redscanner: ============================================================
+2026-12-01 02:00:04,521 [INFO] redscanner: PHASE: JWT / session token audit (WSTG-SESS-04)
+2026-12-01 02:00:04,521 [INFO] redscanner: ============================================================
+2026-12-01 02:00:05,359 [INFO] redscanner: JWT scanner reported 0 findings
+2026-12-01 02:00:05,359 [INFO] redscanner: JWT scanner reported 0 findings
+2026-12-01 02:00:05,359 [INFO] redscanner: ============================================================
+2026-12-01 02:00:05,359 [INFO] redscanner: PHASE: HTTP Security Headers (curl HEAD)
+2026-12-01 02:00:05,360 [INFO] redscanner: ============================================================
+2026-12-01 02:00:05,360 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 10 -A Mozilla/5.0 https://freetodolist.com
+2026-12-01 02:00:05,725 [INFO] redscanner: Header scanner reported 4 findings
+2026-12-01 02:00:05,728 [INFO] redscanner: ============================================================
+2026-12-01 02:00:05,728 [INFO] redscanner: PHASE: HTTP method audit (WSTG-CONF-06)
+2026-12-01 02:00:05,728 [INFO] redscanner: ============================================================
+2026-12-01 02:00:05,729 [INFO] redscanner.runner: Running: curl -s -i -X OPTIONS -L --max-time 30 -A Mozilla/5.0 https://freetodolist.com
+2026-12-01 02:00:06,037 [INFO] redscanner.runner: Running: curl -s -i -X TRACE -L --max-time 30 -A Mozilla/5.0 https://freetodolist.com
+2026-12-01 02:00:06,364 [INFO] redscanner: HTTP methods scanner reported 0 findings
+2026-12-01 02:00:06,365 [INFO] redscanner: ============================================================
+2026-12-01 02:00:06,365 [INFO] redscanner: PHASE: Open redirect audit (WSTG-CLIENT-04)
+2026-12-01 02:00:06,365 [INFO] redscanner: ============================================================
+2026-12-01 02:00:10,530 [INFO] redscanner: Open redirect scanner reported 0 findings (20 probes)
+2026-12-01 02:00:10,530 [INFO] redscanner: Open redirect scanner reported 0 findings
+2026-12-01 02:00:10,531 [INFO] redscanner: ============================================================
+2026-12-01 02:00:10,531 [INFO] redscanner: PHASE: SSRF — cloud metadata via URL params (WSTG-INPV-19)
+2026-12-01 02:00:10,532 [INFO] redscanner: ============================================================
+2026-12-01 02:00:47,902 [INFO] redscanner: SSRF scanner reported 0 findings
+2026-12-01 02:00:47,902 [INFO] redscanner: SSRF scanner reported 0 findings
+2026-12-01 02:00:47,903 [INFO] redscanner: ============================================================
+2026-12-01 02:00:47,903 [INFO] redscanner: PHASE: CORS misconfiguration (WSTG-CLIENT-07)
+2026-12-01 02:00:47,903 [INFO] redscanner: ============================================================
+2026-12-01 02:00:47,903 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 -A Mozilla/5.0 https://freetodolist.com
+2026-12-01 02:00:48,418 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 -A Mozilla/5.0 -H Origin: https://evil.example.com https://freetodolist.com
+2026-12-01 02:00:48,900 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 -A Mozilla/5.0 -H Origin: null https://freetodolist.com
+2026-12-01 02:00:49,293 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 -A Mozilla/5.0 -H Origin: https://attacker-freetodolist.com https://freetodolist.com
+2026-12-01 02:00:49,753 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 -A Mozilla/5.0 -H Origin: https://evil.freetodolist.com https://freetodolist.com
+2026-12-01 02:00:50,196 [INFO] redscanner: CORS scanner reported 0 findings
+2026-12-01 02:00:50,197 [INFO] redscanner: ============================================================
+2026-12-01 02:00:50,198 [INFO] redscanner: PHASE: TLS/SSL assessment (WSTG-CRYP-01)
+2026-12-01 02:00:50,198 [INFO] redscanner: ============================================================
+2026-12-01 02:00:50,198 [INFO] redscanner: TLS scanner: using testssl.sh --fast on 1 host(s)
+2026-12-01 02:01:42,679 [WARNING] redscanner: testssl.sh: JSON parse error for freetodolist.com:443: Expecting ',' delimiter: line 23 column 1 (char 922)
+2026-12-01 02:01:42,680 [INFO] redscanner.runner: Running: openssl s_client -connect freetodolist.com:443 -servername freetodolist.com -tls1 -brief
+2026-12-01 02:01:42,891 [INFO] redscanner.runner: Running: openssl s_client -connect freetodolist.com:443 -servername freetodolist.com -tls1_1 -brief
+2026-12-01 02:01:43,116 [INFO] redscanner.runner: Running: openssl s_client -connect freetodolist.com:443 -servername freetodolist.com -brief
+2026-12-01 02:01:43,444 [INFO] redscanner.runner: Running: openssl s_client -connect freetodolist.com:443 -servername freetodolist.com -tls1_3 -brief
+2026-12-01 02:01:43,789 [INFO] redscanner: TLS scanner reported 1 findings
+2026-12-01 02:01:43,793 [INFO] redscanner: ============================================================
+2026-12-01 02:01:43,793 [INFO] redscanner: PHASE: Directory / file brute-force (WSTG-CONF-05)
+2026-12-01 02:01:43,793 [INFO] redscanner: ============================================================
+2026-12-01 02:01:43,793 [INFO] redscanner: dirbust: built-in probe of 85 high-value paths (concurrent)
+2026-12-01 02:01:48,110 [INFO] redscanner: dirbust: wordlist has 4752 lines — skipping -x extensions (use a smaller list to enable them)
+2026-12-01 02:01:48,110 [INFO] redscanner: dirbust: gobuster wordlist=/home/red/assets/wordlists/common.txt extensions=(none) timeout=60s
+2026-12-01 02:01:48,123 [INFO] redscanner: dirbust: detected gobuster v2-style CLI — using -m dir
+2026-12-01 02:01:48,123 [INFO] redscanner.runner: Running: gobuster -m dir -u https://freetodolist.com -w /home/red/assets/wordlists/common.txt -q -np -t 10 -to 10s -s 200,204,301,302,307,401,403 -a Mozilla/5.0
+2026-12-01 02:02:42,006 [INFO] redscanner: Dirbust scanner reported 25 findings
+2026-12-01 02:02:42,012 [INFO] redscanner: ============================================================
+2026-12-01 02:02:42,012 [INFO] redscanner: PHASE: CDN/WAF bypass tests
+2026-12-01 02:02:42,012 [INFO] redscanner: ============================================================
+2026-12-01 02:02:42,012 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 https://freetodolist.com
+2026-12-01 02:02:42,348 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H Host: freetodolist.com https://38.60.218.193/
+2026-12-01 02:02:42,401 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H X-Forwarded-For: 127.0.0.1 https://freetodolist.com
+2026-12-01 02:02:42,737 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H X-Real-IP: 127.0.0.1 https://freetodolist.com
+2026-12-01 02:02:43,072 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H X-Originating-IP: 127.0.0.1 https://freetodolist.com
+2026-12-01 02:02:43,515 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H True-Client-IP: 127.0.0.1 https://freetodolist.com
+2026-12-01 02:02:43,895 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H X-Client-IP: 127.0.0.1 https://freetodolist.com
+2026-12-01 02:02:44,261 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H CF-Connecting-IP: 127.0.0.1 https://freetodolist.com
+2026-12-01 02:02:44,660 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H Fastly-Client-Ip: 127.0.0.1 https://freetodolist.com
+2026-12-01 02:02:45,011 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H X-Cluster-Client-IP: 127.0.0.1 https://freetodolist.com
+2026-12-01 02:02:45,394 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H X-Forwarded-For: 0.0.0.0 https://freetodolist.com
+2026-12-01 02:02:45,724 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H X-Forwarded-For: ::1 https://freetodolist.com
+2026-12-01 02:02:46,085 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H Host: evil-canary-host.example.com https://freetodolist.com
+2026-12-01 02:02:46,460 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 https://freetodolist.com
+2026-12-01 02:02:46,810 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 https://freetodolist.com
+2026-12-01 02:02:47,183 [INFO] redscanner: CDN bypass scanner reported 1 findings
+2026-12-01 02:02:47,187 [INFO] redscanner: ============================================================
+2026-12-01 02:02:47,187 [INFO] redscanner: PHASE: Proxy trust-header bypass (WSTG-ATHZ-02)
+2026-12-01 02:02:47,187 [INFO] redscanner: ============================================================
+2026-12-01 02:02:47,929 [INFO] redscanner: Trust-header scanner reported 0 findings
+2026-12-01 02:02:47,930 [INFO] redscanner: Trust-header scanner reported 0 findings
+2026-12-01 02:02:47,930 [INFO] redscanner: ============================================================
+2026-12-01 02:02:47,931 [INFO] redscanner: PHASE: Nikto
+2026-12-01 02:02:47,931 [INFO] redscanner: ============================================================
+2026-12-01 02:02:47,932 [INFO] redscanner.runner: Running: nikto -h https://freetodolist.com -maxtime 30s -Tuning x -useragent Mozilla/5.0
+2026-12-01 02:02:48,067 [INFO] redscanner: nikto pass complete (1 hosts), parsed 0 lines
+2026-12-01 02:02:48,068 [INFO] redscanner: Nikto parsed 0 notable lines
+2026-12-01 02:02:48,069 [INFO] redscanner: ============================================================
+2026-12-01 02:02:48,069 [INFO] redscanner: Generating Reports
+2026-12-01 02:02:48,069 [INFO] redscanner: ============================================================
+2026-12-01 02:02:48,073 [INFO] redscanner.report: JSON report: output/freetodolist.com/20261201_015739/report.json
+2026-12-01 02:02:48,074 [INFO] redscanner.report: Surface JSON: output/freetodolist.com/20261201_015739/surface.json
+2026-12-01 02:02:48,077 [INFO] redscanner.report: Markdown report: output/freetodolist.com/20261201_015739/report.md
+2026-12-01 02:02:48,082 [INFO] redscanner.report: HTML report: output/freetodolist.com/20261201_015739/report.html
+2026-12-01 02:02:48,084 [INFO] redscanner.report: SARIF report: output/freetodolist.com/20261201_015739/report.sarif
+2026-12-01 02:02:48,086 [INFO] redscanner.report: CSV report: output/freetodolist.com/20261201_015739/report.csv
+2026-12-01 02:02:48,086 [INFO] redscanner.report: Reports written to output/freetodolist.com/20261201_015739
+2026-12-01 02:02:48,087 [INFO] redscanner: 
+2026-12-01 02:02:48,087 [INFO] redscanner: ============================================================
+2026-12-01 02:02:48,087 [INFO] redscanner: SCAN COMPLETE — 20261201_015739
+2026-12-01 02:02:48,087 [INFO] redscanner: Target: freetodolist.com
+2026-12-01 02:02:48,087 [INFO] redscanner: Duration: 308.4s
+2026-12-01 02:02:48,087 [INFO] redscanner: Assets discovered: 0
+2026-12-01 02:02:48,087 [INFO] redscanner: Total findings: 39
+2026-12-01 02:02:48,087 [INFO] redscanner:   Critical: 1  High: 4  Medium: 2  Low: 23  Info: 9
+2026-12-01 02:02:48,088 [INFO] redscanner: Reports saved to: output/freetodolist.com/20261201_015739
+2026-12-01 02:02:48,088 [INFO] redscanner: ============================================================
+2026-12-01 02:02:48,088 [INFO] redscanner: Scan completed successfully — resume.cfg cleared
+2026-12-01 02:55:05,675 [INFO] redscanner: RedScanner v0.9.0 — scan 20261201_025505 against sec-test.skycloud.tw
+2026-12-01 02:55:05,675 [INFO] redscanner: Engagement plan: Red team engagement plan
+2026-12-01 02:55:05,676 [INFO] redscanner: Frameworks: MITRE ATT&CK (Enterprise + Cloud + Recon); PTES — Penetration Testing Execution Standard; OWASP Web Security Testing Guide (WSTG); NIST SP 800-115 — Technical Guide for Security Testing
+2026-12-01 02:55:05,676 [INFO] redscanner: Modules (ordered): recon, wayback, naabu, takeover, antibot, tech_fingerprint, nuclei, cve_probe, xss, sqli, api_leak, js_secrets, graphql, jwt, header_check, http_methods, open_redirect, ssrf, cors, tls, dirbust, cdn_bypass, trust_header, nikto
+2026-12-01 02:55:05,676 [INFO] redscanner: Output: output/sec-test.skycloud.tw/20261201_025505
+2026-12-01 02:55:05,678 [INFO] redscanner: External tools on PATH: subfinder, httpx, assetfinder, xcrawl3r, waybackurls, gau, naabu, nuclei, dalfox, sqlmap, nikto, gobuster, ffuf, testssl.sh
+2026-12-01 02:55:05,679 [INFO] redscanner: ============================================================
+2026-12-01 02:55:05,679 [INFO] redscanner: PHASE: Reconnaissance (subfinder, assetfinder, httpx, xcrawl3r)
+2026-12-01 02:55:05,679 [INFO] redscanner: ============================================================
+2026-12-01 02:55:05,679 [INFO] redscanner.runner: Running: subfinder -d sec-test.skycloud.tw -silent -timeout 30
+2026-12-01 02:55:32,904 [INFO] redscanner: subfinder found 0 subdomains
+2026-12-01 02:55:34,581 [INFO] redscanner: assetfinder added 1 hostnames
+2026-12-01 02:55:34,583 [INFO] redscanner.runner: Running: httpx -l /tmp/tmpak0llq74.txt -json -status-code -title -tech-detect -silent -timeout 5 -threads 25
+2026-12-01 02:55:34,876 [INFO] redscanner: Discovered 0 HTTP assets
+2026-12-01 02:55:34,876 [INFO] redscanner: ============================================================
+2026-12-01 02:55:34,877 [INFO] redscanner: PHASE: Historical URLs (waybackurls, gau)
+2026-12-01 02:55:34,877 [INFO] redscanner: ============================================================
+2026-12-01 02:55:34,877 [INFO] redscanner: Wayback/gau: querying 2 host(s) (cap 50 URLs, 25s tool timeout)
+2026-12-01 02:56:24,946 [INFO] redscanner: Wayback/gau collected 0 URLs (cap 50)
+2026-12-01 02:56:24,946 [INFO] redscanner: Collected 0 historical URLs for downstream scanners
+2026-12-01 02:56:24,946 [INFO] redscanner: ============================================================
+2026-12-01 02:56:24,947 [INFO] redscanner: PHASE: Port scan (naabu)
+2026-12-01 02:56:24,947 [INFO] redscanner: ============================================================
+2026-12-01 02:56:32,645 [INFO] redscanner: naabu reported 2 open ports (info findings)
+2026-12-01 02:56:32,648 [INFO] redscanner: ============================================================
+2026-12-01 02:56:32,648 [INFO] redscanner: PHASE: Subdomain takeover / dangling DNS (WSTG-CONF-10)
+2026-12-01 02:56:32,648 [INFO] redscanner: ============================================================
+2026-12-01 02:56:37,134 [INFO] redscanner: Subdomain takeover scanner reported 0 findings
+2026-12-01 02:56:37,135 [INFO] redscanner: ============================================================
+2026-12-01 02:56:37,135 [INFO] redscanner: PHASE: Anti-bot / challenge-wall fingerprint (WSTG-INFO-08)
+2026-12-01 02:56:37,136 [INFO] redscanner: ============================================================
+2026-12-01 02:56:39,592 [INFO] redscanner: Anti-bot scanner reported 0 findings
+2026-12-01 02:56:39,593 [INFO] redscanner: Anti-bot scanner reported 0 findings
+2026-12-01 02:56:39,594 [INFO] redscanner: ============================================================
+2026-12-01 02:56:39,594 [INFO] redscanner: PHASE: Tech stack fingerprint / version disclosure (WSTG-INFO-02)
+2026-12-01 02:56:39,594 [INFO] redscanner: ============================================================
+2026-12-01 02:56:39,855 [INFO] redscanner: Tech fingerprint scanner reported 2 findings
+2026-12-01 02:56:39,858 [INFO] redscanner: Tech fingerprint scan reported 2 findings
+2026-12-01 02:56:39,858 [INFO] redscanner: ============================================================
+2026-12-01 02:56:39,858 [INFO] redscanner: PHASE: Nuclei
+2026-12-01 02:56:39,858 [INFO] redscanner: ============================================================
+2026-12-01 02:56:39,859 [INFO] redscanner: Nuclei template exclude tags: dos,fuzz
+2026-12-01 02:56:39,859 [INFO] redscanner.runner: Running: nuclei -l /tmp/tmpcrxlv_1r.txt -json -silent -severity critical,high,medium,low -rate-limit 50 -c 10 -etags dos,fuzz
+2026-12-01 02:56:40,166 [INFO] redscanner: Nuclei reported 0 findings
+2026-12-01 02:56:40,166 [INFO] redscanner: ============================================================
+2026-12-01 02:56:40,166 [INFO] redscanner: PHASE: Known-CVE read-only probes (CISA KEV)
+2026-12-01 02:56:40,167 [INFO] redscanner: ============================================================
+2026-12-01 02:56:40,173 [INFO] redscanner: cve_probe: loaded 12 external check(s) from cve_probes.json
+2026-12-01 02:56:41,731 [INFO] redscanner: CVE probe scanner reported 1 findings
+2026-12-01 02:56:41,734 [INFO] redscanner: CVE probe scanner reported 1 findings
+2026-12-01 02:56:41,735 [INFO] redscanner: ============================================================
+2026-12-01 02:56:41,735 [INFO] redscanner: PHASE: XSS (dalfox)
+2026-12-01 02:56:41,735 [INFO] redscanner: ============================================================
+2026-12-01 02:56:42,006 [INFO] redscanner: Dalfox reported 0 findings
+2026-12-01 02:56:42,007 [INFO] redscanner: ============================================================
+2026-12-01 02:56:42,007 [INFO] redscanner: PHASE: SQLi (sqlmap)
+2026-12-01 02:56:42,008 [INFO] redscanner: ============================================================
+2026-12-01 02:56:44,565 [INFO] redscanner: SQLmap reported 0 findings
+2026-12-01 02:56:44,565 [INFO] redscanner: ============================================================
+2026-12-01 02:56:44,566 [INFO] redscanner: PHASE: API / secret patterns in JS
+2026-12-01 02:56:44,566 [INFO] redscanner: ============================================================
+2026-12-01 02:56:46,724 [INFO] redscanner: API leak scan reported 0 findings
+2026-12-01 02:56:46,725 [INFO] redscanner: ============================================================
+2026-12-01 02:56:46,725 [INFO] redscanner: PHASE: JS bundle source-map / config exposure (React/Next)
+2026-12-01 02:56:46,725 [INFO] redscanner: ============================================================
+2026-12-01 02:56:47,486 [INFO] redscanner: JS secrets scanner reported 0 findings
+2026-12-01 02:56:47,487 [INFO] redscanner: JS secrets scanner reported 0 findings
+2026-12-01 02:56:47,488 [INFO] redscanner: ============================================================
+2026-12-01 02:56:47,488 [INFO] redscanner: PHASE: GraphQL endpoint / introspection audit (WSTG-APIT-01)
+2026-12-01 02:56:47,488 [INFO] redscanner: ============================================================
+2026-12-01 02:56:47,488 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} http://sec-test.skycloud.tw/graphql
+2026-12-01 02:56:47,614 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} http://sec-test.skycloud.tw/graphql/
+2026-12-01 02:56:47,723 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} http://sec-test.skycloud.tw/api/graphql
+2026-12-01 02:56:47,829 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} http://sec-test.skycloud.tw/v1/graphql
+2026-12-01 02:56:47,944 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} http://sec-test.skycloud.tw/v2/graphql
+2026-12-01 02:56:48,076 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} http://sec-test.skycloud.tw/query
+2026-12-01 02:56:48,178 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} http://sec-test.skycloud.tw/graphiql
+2026-12-01 02:56:48,310 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} http://sec-test.skycloud.tw/graphql/console
+2026-12-01 02:56:48,444 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} http://sec-test.skycloud.tw/playground
+2026-12-01 02:56:48,576 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} http://sec-test.skycloud.tw/api/gql
+2026-12-01 02:56:48,688 [INFO] redscanner: GraphQL scanner reported 0 findings
+2026-12-01 02:56:48,689 [INFO] redscanner: GraphQL scan reported 0 findings
+2026-12-01 02:56:48,690 [INFO] redscanner: ============================================================
+2026-12-01 02:56:48,690 [INFO] redscanner: PHASE: JWT / session token audit (WSTG-SESS-04)
+2026-12-01 02:56:48,690 [INFO] redscanner: ============================================================
+2026-12-01 02:56:48,936 [INFO] redscanner: JWT scanner reported 0 findings
+2026-12-01 02:56:48,937 [INFO] redscanner: JWT scanner reported 0 findings
+2026-12-01 02:56:48,938 [INFO] redscanner: ============================================================
+2026-12-01 02:56:48,938 [INFO] redscanner: PHASE: HTTP Security Headers (curl HEAD)
+2026-12-01 02:56:48,938 [INFO] redscanner: ============================================================
+2026-12-01 02:56:48,938 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 10 -A Mozilla/5.0 http://sec-test.skycloud.tw
+2026-12-01 02:56:49,080 [INFO] redscanner: Header scanner reported 9 findings
+2026-12-01 02:56:49,084 [INFO] redscanner: ============================================================
+2026-12-01 02:56:49,084 [INFO] redscanner: PHASE: HTTP method audit (WSTG-CONF-06)
+2026-12-01 02:56:49,084 [INFO] redscanner: ============================================================
+2026-12-01 02:56:49,084 [INFO] redscanner.runner: Running: curl -s -i -X OPTIONS -L --max-time 30 -A Mozilla/5.0 http://sec-test.skycloud.tw
+2026-12-01 02:56:49,173 [INFO] redscanner.runner: Running: curl -s -i -X TRACE -L --max-time 30 -A Mozilla/5.0 http://sec-test.skycloud.tw
+2026-12-01 02:56:49,269 [INFO] redscanner: HTTP methods scanner reported 0 findings
+2026-12-01 02:56:49,270 [INFO] redscanner: ============================================================
+2026-12-01 02:56:49,271 [INFO] redscanner: PHASE: Open redirect audit (WSTG-CLIENT-04)
+2026-12-01 02:56:49,271 [INFO] redscanner: ============================================================
+2026-12-01 02:56:49,885 [INFO] redscanner: Open redirect scanner reported 0 findings (20 probes)
+2026-12-01 02:56:49,886 [INFO] redscanner: Open redirect scanner reported 0 findings
+2026-12-01 02:56:49,886 [INFO] redscanner: ============================================================
+2026-12-01 02:56:49,886 [INFO] redscanner: PHASE: SSRF — cloud metadata via URL params (WSTG-INPV-19)
+2026-12-01 02:56:49,887 [INFO] redscanner: ============================================================
+2026-12-01 02:56:54,356 [INFO] redscanner: SSRF scanner reported 0 findings
+2026-12-01 02:56:54,356 [INFO] redscanner: SSRF scanner reported 0 findings
+2026-12-01 02:56:54,357 [INFO] redscanner: ============================================================
+2026-12-01 02:56:54,357 [INFO] redscanner: PHASE: CORS misconfiguration (WSTG-CLIENT-07)
+2026-12-01 02:56:54,357 [INFO] redscanner: ============================================================
+2026-12-01 02:56:54,357 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 -A Mozilla/5.0 http://sec-test.skycloud.tw
+2026-12-01 02:56:54,511 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 -A Mozilla/5.0 -H Origin: https://evil.example.com http://sec-test.skycloud.tw
+2026-12-01 02:56:54,650 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 -A Mozilla/5.0 -H Origin: null http://sec-test.skycloud.tw
+2026-12-01 02:56:54,803 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 -A Mozilla/5.0 -H Origin: https://attacker-sec-test.skycloud.tw http://sec-test.skycloud.tw
+2026-12-01 02:56:54,925 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 -A Mozilla/5.0 -H Origin: https://evil.sec-test.skycloud.tw http://sec-test.skycloud.tw
+2026-12-01 02:56:55,082 [INFO] redscanner: CORS scanner reported 0 findings
+2026-12-01 02:56:55,084 [INFO] redscanner: ============================================================
+2026-12-01 02:56:55,084 [INFO] redscanner: PHASE: TLS/SSL assessment (WSTG-CRYP-01)
+2026-12-01 02:56:55,084 [INFO] redscanner: ============================================================
+2026-12-01 02:56:55,084 [INFO] redscanner: TLS scanner: using testssl.sh --fast on 1 host(s)
+2026-12-01 02:57:45,149 [WARNING] redscanner: testssl.sh: JSON parse error for sec-test.skycloud.tw:443: Expecting ',' delimiter: line 75 column 1 (char 3157)
+2026-12-01 02:57:45,150 [INFO] redscanner.runner: Running: openssl s_client -connect sec-test.skycloud.tw:443 -servername sec-test.skycloud.tw -tls1 -brief
+2026-12-01 02:57:45,817 [INFO] redscanner.runner: Running: openssl s_client -connect sec-test.skycloud.tw:443 -servername sec-test.skycloud.tw -tls1_1 -brief
+2026-12-01 02:57:46,453 [INFO] redscanner.runner: Running: openssl s_client -connect sec-test.skycloud.tw:443 -servername sec-test.skycloud.tw -brief
+2026-12-01 02:57:47,039 [INFO] redscanner.runner: Running: openssl s_client -connect sec-test.skycloud.tw:443 -servername sec-test.skycloud.tw -tls1_3 -brief
+2026-12-01 02:57:47,472 [INFO] redscanner: TLS scanner reported 1 findings
+2026-12-01 02:57:47,475 [INFO] redscanner: ============================================================
+2026-12-01 02:57:47,475 [INFO] redscanner: PHASE: Directory / file brute-force (WSTG-CONF-05)
+2026-12-01 02:57:47,475 [INFO] redscanner: ============================================================
+2026-12-01 02:57:47,475 [INFO] redscanner: dirbust: built-in probe of 85 high-value paths (concurrent)
+2026-12-01 02:57:49,619 [INFO] redscanner: dirbust: wordlist has 4752 lines — skipping -x extensions (use a smaller list to enable them)
+2026-12-01 02:57:49,620 [INFO] redscanner: dirbust: gobuster wordlist=/home/red/assets/wordlists/common.txt extensions=(none) timeout=60s
+2026-12-01 02:57:49,632 [INFO] redscanner: dirbust: detected gobuster v2-style CLI — using -m dir
+2026-12-01 02:57:49,632 [INFO] redscanner.runner: Running: gobuster -m dir -u http://sec-test.skycloud.tw -w /home/red/assets/wordlists/common.txt -q -np -t 10 -to 10s -s 200,204,301,302,307,401,403 -a Mozilla/5.0
+2026-12-01 02:57:49,910 [INFO] redscanner: Dirbust scanner reported 73 findings
+2026-12-01 02:57:49,916 [INFO] redscanner: ============================================================
+2026-12-01 02:57:49,916 [INFO] redscanner: PHASE: CDN/WAF bypass tests
+2026-12-01 02:57:49,916 [INFO] redscanner: ============================================================
+2026-12-01 02:57:49,916 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 http://sec-test.skycloud.tw
+2026-12-01 02:57:50,037 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H Host: sec-test.skycloud.tw http://38.60.218.193/
+2026-12-01 02:57:50,184 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H X-Forwarded-For: 127.0.0.1 http://sec-test.skycloud.tw
+2026-12-01 02:57:50,342 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H X-Real-IP: 127.0.0.1 http://sec-test.skycloud.tw
+2026-12-01 02:57:50,471 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H X-Originating-IP: 127.0.0.1 http://sec-test.skycloud.tw
+2026-12-01 02:57:50,620 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H True-Client-IP: 127.0.0.1 http://sec-test.skycloud.tw
+2026-12-01 02:57:50,774 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H X-Client-IP: 127.0.0.1 http://sec-test.skycloud.tw
+2026-12-01 02:57:50,907 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H CF-Connecting-IP: 127.0.0.1 http://sec-test.skycloud.tw
+2026-12-01 02:57:51,061 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H Fastly-Client-Ip: 127.0.0.1 http://sec-test.skycloud.tw
+2026-12-01 02:57:51,191 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H X-Cluster-Client-IP: 127.0.0.1 http://sec-test.skycloud.tw
+2026-12-01 02:57:51,330 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H X-Forwarded-For: 0.0.0.0 http://sec-test.skycloud.tw
+2026-12-01 02:57:51,483 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H X-Forwarded-For: ::1 http://sec-test.skycloud.tw
+2026-12-01 02:57:51,640 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H Host: evil-canary-host.example.com http://sec-test.skycloud.tw
+2026-12-01 02:57:51,742 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 http://sec-test.skycloud.tw
+2026-12-01 02:57:51,899 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 http://sec-test.skycloud.tw
+2026-12-01 02:57:52,038 [INFO] redscanner: CDN bypass scanner reported 2 findings
+2026-12-01 02:57:52,041 [INFO] redscanner: ============================================================
+2026-12-01 02:57:52,041 [INFO] redscanner: PHASE: Proxy trust-header bypass (WSTG-ATHZ-02)
+2026-12-01 02:57:52,041 [INFO] redscanner: ============================================================
+2026-12-01 02:57:52,337 [INFO] redscanner: Trust-header scanner reported 0 findings
+2026-12-01 02:57:52,337 [INFO] redscanner: Trust-header scanner reported 0 findings
+2026-12-01 02:57:52,338 [INFO] redscanner: ============================================================
+2026-12-01 02:57:52,338 [INFO] redscanner: PHASE: Nikto
+2026-12-01 02:57:52,338 [INFO] redscanner: ============================================================
+2026-12-01 02:57:52,340 [INFO] redscanner.runner: Running: nikto -h http://sec-test.skycloud.tw -maxtime 30s -Tuning x -useragent Mozilla/5.0
+2026-12-01 02:57:52,473 [INFO] redscanner: nikto pass complete (1 hosts), parsed 0 lines
+2026-12-01 02:57:52,474 [INFO] redscanner: Nikto parsed 0 notable lines
+2026-12-01 02:57:52,474 [INFO] redscanner: ============================================================
+2026-12-01 02:57:52,475 [INFO] redscanner: Generating Reports
+2026-12-01 02:57:52,475 [INFO] redscanner: ============================================================
+2026-12-01 02:57:52,483 [INFO] redscanner.report: JSON report: output/sec-test.skycloud.tw/20261201_025505/report.json
+2026-12-01 02:57:52,484 [INFO] redscanner.report: Surface JSON: output/sec-test.skycloud.tw/20261201_025505/surface.json
+2026-12-01 02:57:52,489 [INFO] redscanner.report: Markdown report: output/sec-test.skycloud.tw/20261201_025505/report.md
+2026-12-01 02:57:52,495 [INFO] redscanner.report: HTML report: output/sec-test.skycloud.tw/20261201_025505/report.html
+2026-12-01 02:57:52,498 [INFO] redscanner.report: SARIF report: output/sec-test.skycloud.tw/20261201_025505/report.sarif
+2026-12-01 02:57:52,501 [INFO] redscanner.report: CSV report: output/sec-test.skycloud.tw/20261201_025505/report.csv
+2026-12-01 02:57:52,501 [INFO] redscanner.report: Reports written to output/sec-test.skycloud.tw/20261201_025505
+2026-12-01 02:57:52,502 [INFO] redscanner: 
+2026-12-01 02:57:52,502 [INFO] redscanner: ============================================================
+2026-12-01 02:57:52,502 [INFO] redscanner: SCAN COMPLETE — 20261201_025505
+2026-12-01 02:57:52,502 [INFO] redscanner: Target: sec-test.skycloud.tw
+2026-12-01 02:57:52,502 [INFO] redscanner: Duration: 166.8s
+2026-12-01 02:57:52,502 [INFO] redscanner: Assets discovered: 0
+2026-12-01 02:57:52,502 [INFO] redscanner: Total findings: 90
+2026-12-01 02:57:52,502 [INFO] redscanner:   Critical: 9  High: 16  Medium: 18  Low: 39  Info: 8
+2026-12-01 02:57:52,502 [INFO] redscanner: Reports saved to: output/sec-test.skycloud.tw/20261201_025505
+2026-12-01 02:57:52,502 [INFO] redscanner: ============================================================
+2026-12-01 02:57:52,502 [INFO] redscanner: Scan completed successfully — resume.cfg cleared
+2026-12-01 03:01:27,820 [INFO] redscanner: RedScanner v0.9.0 — scan 20261201_030127 against www.skycloud.com.tw
+2026-12-01 03:01:27,821 [INFO] redscanner: Engagement plan: Red team engagement plan
+2026-12-01 03:01:27,821 [INFO] redscanner: Frameworks: MITRE ATT&CK (Enterprise + Cloud + Recon); PTES — Penetration Testing Execution Standard; OWASP Web Security Testing Guide (WSTG); NIST SP 800-115 — Technical Guide for Security Testing
+2026-12-01 03:01:27,821 [INFO] redscanner: Modules (ordered): recon, wayback, naabu, takeover, antibot, tech_fingerprint, nuclei, cve_probe, xss, sqli, api_leak, js_secrets, graphql, jwt, header_check, http_methods, open_redirect, ssrf, cors, tls, dirbust, cdn_bypass, trust_header, nikto
+2026-12-01 03:01:27,821 [INFO] redscanner: Output: output/www.skycloud.com.tw/20261201_030127
+2026-12-01 03:01:27,823 [INFO] redscanner: External tools on PATH: subfinder, httpx, assetfinder, xcrawl3r, waybackurls, gau, naabu, nuclei, dalfox, sqlmap, nikto, gobuster, ffuf, testssl.sh
+2026-12-01 03:01:27,824 [INFO] redscanner: ============================================================
+2026-12-01 03:01:27,824 [INFO] redscanner: PHASE: Reconnaissance (subfinder, assetfinder, httpx, xcrawl3r)
+2026-12-01 03:01:27,824 [INFO] redscanner: ============================================================
+2026-12-01 03:01:27,824 [INFO] redscanner.runner: Running: subfinder -d www.skycloud.com.tw -silent -timeout 30
+2026-12-01 03:01:39,247 [INFO] redscanner: subfinder found 0 subdomains
+2026-12-01 03:01:40,894 [INFO] redscanner: assetfinder added 1 hostnames
+2026-12-01 03:01:40,895 [INFO] redscanner.runner: Running: httpx -l /tmp/tmpvuja0ab7.txt -json -status-code -title -tech-detect -silent -timeout 5 -threads 25
+2026-12-01 03:01:41,186 [INFO] redscanner: Discovered 0 HTTP assets
+2026-12-01 03:01:41,186 [INFO] redscanner: ============================================================
+2026-12-01 03:01:41,187 [INFO] redscanner: PHASE: Historical URLs (waybackurls, gau)
+2026-12-01 03:01:41,187 [INFO] redscanner: ============================================================
+2026-12-01 03:01:41,187 [INFO] redscanner: Wayback/gau: querying 2 host(s) (cap 50 URLs, 25s tool timeout)
+2026-12-01 03:02:31,248 [INFO] redscanner: Wayback/gau collected 0 URLs (cap 50)
+2026-12-01 03:02:31,248 [INFO] redscanner: Collected 0 historical URLs for downstream scanners
+2026-12-01 03:02:31,249 [INFO] redscanner: ============================================================
+2026-12-01 03:02:31,249 [INFO] redscanner: PHASE: Port scan (naabu)
+2026-12-01 03:02:31,249 [INFO] redscanner: ============================================================
+2026-12-01 03:02:40,899 [INFO] redscanner: naabu reported 7 open ports (info findings)
+2026-12-01 03:02:40,907 [INFO] redscanner: ============================================================
+2026-12-01 03:02:40,907 [INFO] redscanner: PHASE: Subdomain takeover / dangling DNS (WSTG-CONF-10)
+2026-12-01 03:02:40,908 [INFO] redscanner: ============================================================
+2026-12-01 03:02:42,697 [INFO] redscanner: Subdomain takeover scanner reported 0 findings
+2026-12-01 03:02:42,698 [INFO] redscanner: ============================================================
+2026-12-01 03:02:42,698 [INFO] redscanner: PHASE: Anti-bot / challenge-wall fingerprint (WSTG-INFO-08)
+2026-12-01 03:02:42,698 [INFO] redscanner: ============================================================
+2026-12-01 03:02:47,444 [INFO] redscanner: Anti-bot scanner reported 1 findings
+2026-12-01 03:02:47,447 [INFO] redscanner: Anti-bot scanner reported 1 findings
+2026-12-01 03:02:47,447 [INFO] redscanner: ============================================================
+2026-12-01 03:02:47,447 [INFO] redscanner: PHASE: Tech stack fingerprint / version disclosure (WSTG-INFO-02)
+2026-12-01 03:02:47,447 [INFO] redscanner: ============================================================
+2026-12-01 03:02:49,952 [INFO] redscanner: Tech fingerprint scanner reported 1 findings
+2026-12-01 03:02:49,961 [INFO] redscanner: Tech fingerprint scan reported 1 findings
+2026-12-01 03:02:49,961 [INFO] redscanner: ============================================================
+2026-12-01 03:02:49,961 [INFO] redscanner: PHASE: Nuclei
+2026-12-01 03:02:49,961 [INFO] redscanner: ============================================================
+2026-12-01 03:02:49,962 [INFO] redscanner: Nuclei template exclude tags: dos,fuzz
+2026-12-01 03:02:49,962 [INFO] redscanner.runner: Running: nuclei -l /tmp/tmp0y03p6xr.txt -json -silent -severity critical,high,medium,low -rate-limit 50 -c 10 -etags dos,fuzz
+2026-12-01 03:02:50,246 [INFO] redscanner: Nuclei reported 0 findings
+2026-12-01 03:02:50,246 [INFO] redscanner: ============================================================
+2026-12-01 03:02:50,247 [INFO] redscanner: PHASE: Known-CVE read-only probes (CISA KEV)
+2026-12-01 03:02:50,247 [INFO] redscanner: ============================================================
+2026-12-01 03:02:50,253 [INFO] redscanner: cve_probe: loaded 12 external check(s) from cve_probes.json
+2026-12-01 03:02:53,751 [INFO] redscanner: CVE probe scanner reported 0 findings
+2026-12-01 03:02:53,752 [INFO] redscanner: CVE probe scanner reported 0 findings
+2026-12-01 03:02:53,753 [INFO] redscanner: ============================================================
+2026-12-01 03:02:53,753 [INFO] redscanner: PHASE: XSS (dalfox)
+2026-12-01 03:02:53,753 [INFO] redscanner: ============================================================
+2026-12-01 03:02:54,021 [INFO] redscanner: Dalfox reported 0 findings
+2026-12-01 03:02:54,021 [INFO] redscanner: ============================================================
+2026-12-01 03:02:54,022 [INFO] redscanner: PHASE: SQLi (sqlmap)
+2026-12-01 03:02:54,022 [INFO] redscanner: ============================================================
+2026-12-01 03:02:59,652 [INFO] redscanner: SQLmap reported 0 findings
+2026-12-01 03:02:59,653 [INFO] redscanner: ============================================================
+2026-12-01 03:02:59,653 [INFO] redscanner: PHASE: API / secret patterns in JS
+2026-12-01 03:02:59,654 [INFO] redscanner: ============================================================
+2026-12-01 03:03:15,875 [INFO] redscanner: API leak scan reported 0 findings
+2026-12-01 03:03:15,876 [INFO] redscanner: ============================================================
+2026-12-01 03:03:15,876 [INFO] redscanner: PHASE: JS bundle source-map / config exposure (React/Next)
+2026-12-01 03:03:15,876 [INFO] redscanner: ============================================================
+2026-12-01 03:03:20,272 [INFO] redscanner: JS secrets scanner reported 0 findings
+2026-12-01 03:03:20,272 [INFO] redscanner: JS secrets scanner reported 0 findings
+2026-12-01 03:03:20,273 [INFO] redscanner: ============================================================
+2026-12-01 03:03:20,273 [INFO] redscanner: PHASE: GraphQL endpoint / introspection audit (WSTG-APIT-01)
+2026-12-01 03:03:20,273 [INFO] redscanner: ============================================================
+2026-12-01 03:03:20,273 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} http://www.skycloud.com.tw/graphql
+2026-12-01 03:03:20,831 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} http://www.skycloud.com.tw/graphql/
+2026-12-01 03:03:21,342 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} http://www.skycloud.com.tw/api/graphql
+2026-12-01 03:03:21,832 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} http://www.skycloud.com.tw/v1/graphql
+2026-12-01 03:03:22,391 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} http://www.skycloud.com.tw/v2/graphql
+2026-12-01 03:03:22,880 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} http://www.skycloud.com.tw/query
+2026-12-01 03:03:23,391 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} http://www.skycloud.com.tw/graphiql
+2026-12-01 03:03:23,945 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} http://www.skycloud.com.tw/graphql/console
+2026-12-01 03:03:24,457 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} http://www.skycloud.com.tw/playground
+2026-12-01 03:03:24,943 [INFO] redscanner.runner: Running: curl -s -i -X POST -H Content-Type: application/json -A Mozilla/5.0 --max-time 30 -d {"query": "{__typename}"} http://www.skycloud.com.tw/api/gql
+2026-12-01 03:03:25,496 [INFO] redscanner: GraphQL scanner reported 0 findings
+2026-12-01 03:03:25,496 [INFO] redscanner: GraphQL scan reported 0 findings
+2026-12-01 03:03:25,497 [INFO] redscanner: ============================================================
+2026-12-01 03:03:25,498 [INFO] redscanner: PHASE: JWT / session token audit (WSTG-SESS-04)
+2026-12-01 03:03:25,498 [INFO] redscanner: ============================================================
+2026-12-01 03:03:27,594 [INFO] redscanner: JWT scanner reported 0 findings
+2026-12-01 03:03:27,595 [INFO] redscanner: JWT scanner reported 0 findings
+2026-12-01 03:03:27,595 [INFO] redscanner: ============================================================
+2026-12-01 03:03:27,595 [INFO] redscanner: PHASE: HTTP Security Headers (curl HEAD)
+2026-12-01 03:03:27,595 [INFO] redscanner: ============================================================
+2026-12-01 03:03:27,596 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 10 -A Mozilla/5.0 http://www.skycloud.com.tw
+2026-12-01 03:03:28,986 [INFO] redscanner: Header scanner reported 5 findings
+2026-12-01 03:03:28,989 [INFO] redscanner: ============================================================
+2026-12-01 03:03:28,989 [INFO] redscanner: PHASE: HTTP method audit (WSTG-CONF-06)
+2026-12-01 03:03:28,989 [INFO] redscanner: ============================================================
+2026-12-01 03:03:28,990 [INFO] redscanner.runner: Running: curl -s -i -X OPTIONS -L --max-time 30 -A Mozilla/5.0 http://www.skycloud.com.tw
+2026-12-01 03:03:30,826 [INFO] redscanner.runner: Running: curl -s -i -X TRACE -L --max-time 30 -A Mozilla/5.0 http://www.skycloud.com.tw
+2026-12-01 03:03:31,335 [INFO] redscanner: HTTP methods scanner reported 0 findings
+2026-12-01 03:03:31,336 [INFO] redscanner: ============================================================
+2026-12-01 03:03:31,336 [INFO] redscanner: PHASE: Open redirect audit (WSTG-CLIENT-04)
+2026-12-01 03:03:31,336 [INFO] redscanner: ============================================================
+2026-12-01 03:03:32,470 [INFO] redscanner: Open redirect scanner reported 0 findings (20 probes)
+2026-12-01 03:03:32,470 [INFO] redscanner: Open redirect scanner reported 0 findings
+2026-12-01 03:03:32,471 [INFO] redscanner: ============================================================
+2026-12-01 03:03:32,471 [INFO] redscanner: PHASE: SSRF — cloud metadata via URL params (WSTG-INPV-19)
+2026-12-01 03:03:32,471 [INFO] redscanner: ============================================================
+2026-12-01 03:03:43,901 [INFO] redscanner: SSRF scanner reported 0 findings
+2026-12-01 03:03:43,902 [INFO] redscanner: SSRF scanner reported 0 findings
+2026-12-01 03:03:43,903 [INFO] redscanner: ============================================================
+2026-12-01 03:03:43,903 [INFO] redscanner: PHASE: CORS misconfiguration (WSTG-CLIENT-07)
+2026-12-01 03:03:43,903 [INFO] redscanner: ============================================================
+2026-12-01 03:03:43,904 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 -A Mozilla/5.0 http://www.skycloud.com.tw
+2026-12-01 03:03:45,573 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 -A Mozilla/5.0 -H Origin: https://evil.example.com http://www.skycloud.com.tw
+2026-12-01 03:03:46,960 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 -A Mozilla/5.0 -H Origin: null http://www.skycloud.com.tw
+2026-12-01 03:03:48,581 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 -A Mozilla/5.0 -H Origin: https://attacker-www.skycloud.com.tw http://www.skycloud.com.tw
+2026-12-01 03:03:50,288 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 -A Mozilla/5.0 -H Origin: https://evil.www.skycloud.com.tw http://www.skycloud.com.tw
+2026-12-01 03:03:52,177 [INFO] redscanner: CORS scanner reported 0 findings
+2026-12-01 03:03:52,178 [INFO] redscanner: ============================================================
+2026-12-01 03:03:52,178 [INFO] redscanner: PHASE: TLS/SSL assessment (WSTG-CRYP-01)
+2026-12-01 03:03:52,179 [INFO] redscanner: ============================================================
+2026-12-01 03:03:52,179 [INFO] redscanner: TLS scanner: using testssl.sh --fast on 1 host(s)
+2026-12-01 03:04:42,247 [WARNING] redscanner: testssl.sh: JSON parse error for www.skycloud.com.tw:443: Expecting ',' delimiter: line 31 column 1 (char 1235)
+2026-12-01 03:04:42,248 [INFO] redscanner.runner: Running: openssl s_client -connect www.skycloud.com.tw:443 -servername www.skycloud.com.tw -tls1 -brief
+2026-12-01 03:04:43,068 [INFO] redscanner.runner: Running: openssl s_client -connect www.skycloud.com.tw:443 -servername www.skycloud.com.tw -tls1_1 -brief
+2026-12-01 03:04:43,855 [INFO] redscanner.runner: Running: openssl s_client -connect www.skycloud.com.tw:443 -servername www.skycloud.com.tw -brief
+2026-12-01 03:04:44,891 [INFO] redscanner.runner: Running: openssl s_client -connect www.skycloud.com.tw:443 -servername www.skycloud.com.tw -tls1_3 -brief
+2026-12-01 03:04:46,067 [INFO] redscanner: TLS scanner reported 1 findings
+2026-12-01 03:04:46,070 [INFO] redscanner: ============================================================
+2026-12-01 03:04:46,070 [INFO] redscanner: PHASE: Directory / file brute-force (WSTG-CONF-05)
+2026-12-01 03:04:46,071 [INFO] redscanner: ============================================================
+2026-12-01 03:04:46,071 [INFO] redscanner: dirbust: built-in probe of 85 high-value paths (concurrent)
+2026-12-01 03:04:51,361 [INFO] redscanner: dirbust: wordlist has 4752 lines — skipping -x extensions (use a smaller list to enable them)
+2026-12-01 03:04:51,362 [INFO] redscanner: dirbust: gobuster wordlist=/home/red/assets/wordlists/common.txt extensions=(none) timeout=60s
+2026-12-01 03:04:51,373 [INFO] redscanner: dirbust: detected gobuster v2-style CLI — using -m dir
+2026-12-01 03:04:51,374 [INFO] redscanner.runner: Running: gobuster -m dir -u http://www.skycloud.com.tw -w /home/red/assets/wordlists/common.txt -q -np -t 10 -to 10s -s 200,204,301,302,307,401,403 -a Mozilla/5.0
+2026-12-01 03:05:51,436 [ERROR] redscanner.runner: Tool timed out after 60s: gobuster
+2026-12-01 03:05:51,441 [WARNING] redscanner: dirbust: gobuster returned no results (rc=-1) — built-in probe results still kept. stderr: timeout
+2026-12-01 03:05:51,442 [INFO] redscanner: Dirbust scanner reported 2 findings
+2026-12-01 03:05:51,445 [INFO] redscanner: ============================================================
+2026-12-01 03:05:51,445 [INFO] redscanner: PHASE: CDN/WAF bypass tests
+2026-12-01 03:05:51,445 [INFO] redscanner: ============================================================
+2026-12-01 03:05:51,445 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 http://www.skycloud.com.tw
+2026-12-01 03:05:53,268 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H Host: www.skycloud.com.tw http://38.60.218.193/
+2026-12-01 03:05:53,422 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H X-Forwarded-For: 127.0.0.1 http://www.skycloud.com.tw
+2026-12-01 03:05:55,431 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H X-Real-IP: 127.0.0.1 http://www.skycloud.com.tw
+2026-12-01 03:05:57,320 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H X-Originating-IP: 127.0.0.1 http://www.skycloud.com.tw
+2026-12-01 03:05:59,279 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H True-Client-IP: 127.0.0.1 http://www.skycloud.com.tw
+2026-12-01 03:06:01,045 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H X-Client-IP: 127.0.0.1 http://www.skycloud.com.tw
+2026-12-01 03:06:02,747 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H CF-Connecting-IP: 127.0.0.1 http://www.skycloud.com.tw
+2026-12-01 03:06:04,449 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H Fastly-Client-Ip: 127.0.0.1 http://www.skycloud.com.tw
+2026-12-01 03:06:05,928 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H X-Cluster-Client-IP: 127.0.0.1 http://www.skycloud.com.tw
+2026-12-01 03:06:07,283 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H X-Forwarded-For: 0.0.0.0 http://www.skycloud.com.tw
+2026-12-01 03:06:09,228 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H X-Forwarded-For: ::1 http://www.skycloud.com.tw
+2026-12-01 03:06:10,616 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 -H Host: evil-canary-host.example.com http://www.skycloud.com.tw
+2026-12-01 03:06:11,107 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 http://www.skycloud.com.tw
+2026-12-01 03:06:12,441 [INFO] redscanner.runner: Running: curl -s -I -L --max-time 30 --max-redirs 3 -A Mozilla/5.0 http://www.skycloud.com.tw
+2026-12-01 03:06:13,903 [INFO] redscanner: CDN bypass scanner reported 3 findings
+2026-12-01 03:06:13,907 [INFO] redscanner: ============================================================
+2026-12-01 03:06:13,907 [INFO] redscanner: PHASE: Proxy trust-header bypass (WSTG-ATHZ-02)
+2026-12-01 03:06:13,907 [INFO] redscanner: ============================================================
+2026-12-01 03:06:15,270 [INFO] redscanner: Trust-header scanner reported 0 findings
+2026-12-01 03:06:15,270 [INFO] redscanner: Trust-header scanner reported 0 findings
+2026-12-01 03:06:15,271 [INFO] redscanner: ============================================================
+2026-12-01 03:06:15,271 [INFO] redscanner: PHASE: Nikto
+2026-12-01 03:06:15,272 [INFO] redscanner: ============================================================
+2026-12-01 03:06:15,273 [INFO] redscanner.runner: Running: nikto -h http://www.skycloud.com.tw -maxtime 30s -Tuning x -useragent Mozilla/5.0
+2026-12-01 03:06:15,405 [INFO] redscanner: nikto pass complete (1 hosts), parsed 0 lines
+2026-12-01 03:06:15,405 [INFO] redscanner: Nikto parsed 0 notable lines
+2026-12-01 03:06:15,406 [INFO] redscanner: ============================================================
+2026-12-01 03:06:15,406 [INFO] redscanner: Generating Reports
+2026-12-01 03:06:15,406 [INFO] redscanner: ============================================================
+2026-12-01 03:06:15,409 [INFO] redscanner.report: JSON report: output/www.skycloud.com.tw/20261201_030127/report.json
+2026-12-01 03:06:15,409 [INFO] redscanner.report: Surface JSON: output/www.skycloud.com.tw/20261201_030127/surface.json
+2026-12-01 03:06:15,411 [INFO] redscanner.report: Markdown report: output/www.skycloud.com.tw/20261201_030127/report.md
+2026-12-01 03:06:15,414 [INFO] redscanner.report: HTML report: output/www.skycloud.com.tw/20261201_030127/report.html
+2026-12-01 03:06:15,416 [INFO] redscanner.report: SARIF report: output/www.skycloud.com.tw/20261201_030127/report.sarif
+2026-12-01 03:06:15,418 [INFO] redscanner.report: CSV report: output/www.skycloud.com.tw/20261201_030127/report.csv
+2026-12-01 03:06:15,418 [INFO] redscanner.report: Reports written to output/www.skycloud.com.tw/20261201_030127
+2026-12-01 03:06:15,418 [INFO] redscanner: 
+2026-12-01 03:06:15,418 [INFO] redscanner: ============================================================
+2026-12-01 03:06:15,418 [INFO] redscanner: SCAN COMPLETE — 20261201_030127
+2026-12-01 03:06:15,419 [INFO] redscanner: Target: www.skycloud.com.tw
+2026-12-01 03:06:15,419 [INFO] redscanner: Duration: 287.6s
+2026-12-01 03:06:15,419 [INFO] redscanner: Assets discovered: 0
+2026-12-01 03:06:15,419 [INFO] redscanner: Total findings: 20
+2026-12-01 03:06:15,419 [INFO] redscanner:   Critical: 0  High: 1  Medium: 3  Low: 2  Info: 14
+2026-12-01 03:06:15,419 [INFO] redscanner: Reports saved to: output/www.skycloud.com.tw/20261201_030127
+2026-12-01 03:06:15,419 [INFO] redscanner: ============================================================
+2026-12-01 03:06:15,420 [INFO] redscanner: Scan completed successfully — resume.cfg cleared
