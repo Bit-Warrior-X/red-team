@@ -1,0 +1,203 @@
+Day1.
+dec plan + first snag
+Spent the morning working out where to take this. The framework-aware stuff from before covers the app itself; what it misses is everything around it, the edge boxes, misconfigured servers, admin panels left open. That's where the real incidents start, so the whole month is one release (v0.10) growing the read-only catalog that way. Went to add MS15-034 first and got stuck straight away: the entire check is a crafted Range header and cve_probe only ever changed the path, never headers. Didn't want to special-case curl args inside one check, so I added an optional headers[] field instead, a list of "Name: value" passed as -H on the same GET.
+
+Result:
+- Plan for the month: edge/appliance + infra-exposure checks, one scanner change to unblock them, one new profile.
+- headers[] on a check, no request body ever, so it stays GET-only and read-only.
+- Still no OAST, same policy as the rest of the catalog.
+
+Analytics:
+- A header isn't a payload. Widened what a GET can express without crossing the read-only line. Most of this month is JSON edits not Python, which is exactly why externalising the catalog was worth it.
+
+
+Day2.
+header validation
+Same rule as every other external field: a bad entry gets logged and skipped, it never kills the run. headers has to be a list of strings and each one needs a colon. A "no-colon" string, or a bare string instead of a list, just skips that check and carries on.
+
+Result:
+- Four cases checked by hand: good, missing colon, not a list, no headers. All behave.
+
+Analytics:
+- Validation-and-skip is why the catalog is safe to grow fast. One typo in a JSON edit can't take down a live run.
+
+
+Day3.
+MS15-034, first header check
+Range: bytes=0-18446744073709551615. An unpatched HTTP.sys answers 416 "Requested Range Not Satisfiable". Keyed on status 416 plus that exact string, across /, iisstart.htm, welcome.png, iis-85.png. CWE-119, high.
+
+Result:
+- Offline: the header makes it to the fetch, 416 + the string gives a finding, a patched host on 200 gives nothing.
+- Remediation is blunt: detection only, never send the big-range DoS version.
+
+Analytics:
+- The dangerous version of this is a one-byte change to the range. The probe stops at detection on purpose, that boundary is the whole reason to keep the catalog read-only.
+
+
+Day4.
+Apache 2.4.50, the fix that wasn't (CVE-2021-42013)
+We already had 41773 (2.4.49). Turns out 2.4.50 only half fixed it, the %%32%65 double-encoding goes straight back through. Put it next to the 41773 built-in, same root:...:0:0: match, icons + cgi-bin paths.
+
+Result:
+- apache_2450_path_traversal, high, CWE-22. Remediation points at 2.4.51+ and the mod_cgi RCE caveat.
+
+Analytics:
+- Worth carrying both, not just the newer one. Plenty of hosts are stuck on 2.4.50 precisely because it looked patched.
+
+
+Day5.
+MOVEit (CVE-2023-34362)
+The SQLi itself isn't something you can do with a safe GET. But a reachable /human.aspx console is the surface Cl0p went after, and that's worth reporting on its own. Match on the MOVEit Transfer / moveitisapi banner, require 200. CWE-89, high.
+
+Result:
+- moveit_transfer_exposed. Remediation: check the build is patched, lock it down by IP, go looking for human2.aspx shells.
+
+Analytics:
+- Same move as the other appliance ones. Flag the surface, tell whoever's triaging what to confirm by hand, don't pretend to run the exploit.
+
+
+Day6.
+infra exposure pack
+Three unglamorous findings that open real doors: exposed /.git, Apache /server-status, unauth Elasticsearch.
+
+Result:
+- /.git exposed, rebuild source + history + whatever secrets are in there. CWE-538, match on [core]/repositoryformatversion/ref.
+- Apache /server-status, leaks live URLs, client IPs, vhosts. CWE-200, match on "Apache Server Status" / "Total Accesses:".
+- Elasticsearch /_cluster/health with no auth. CWE-306, match on cluster_name + status/node count so a random JSON page doesn't set it off. high.
+
+Analytics:
+- Honestly an exposed .git has burned more engagements than half the named CVEs above it. The boring findings are the ones that pay.
+
+
+Day7.
+edge-cves profile
+Added edge-cves = recon, tech_fingerprint, cve_probe. Fingerprint the stack then fire the whole catalog. Had to edit BOTH main.py PROFILES and red_plan.json profiles, that's the trap that gets me every time, do only one and full quietly drops the module.
+
+Result:
+- --list-profiles shows it and merges right.
+- Catalog's at 25 now (7 built-in + 18 external).
+
+Analytics:
+- I literally wrote "touch both places" in my notes before and still nearly forgot. Grep both before moving on.
+
+
+Day8.
+version bump + report plumbing
+0.9.0 to 0.10.0 in main.py (banner + __version__) and report_generator (header + REDSCANNER_VERSION). Checked the new cve_id/cwe_id/cvss fields make it into json/csv/sarif.
+
+Result:
+- Seven version strings in sync across code, docs and plan.
+- The fields already flowed through the Vulnerability builder, report code didn't need touching. CWE-119 and CWE-89 round-trip fine.
+
+Analytics:
+- The month the report generator needs zero edits is the month the earlier schema work was right.
+
+
+Day9.
+docs
+Wrote the "What's new in v0.10.0" table. Filled out the "Adding a CVE" section with the matcher summary and a full MS15-034 JSON snippet showing headers + require_status 416 together.
+
+Result:
+- README section done, red_plan description rewritten.
+- December phase added with the confirm-by-hand curl lines (Elasticsearch, git-dumper, the Apache upgrade).
+
+Analytics:
+- Documenting headers[] in the schema is what makes the next header-based CVE a copy-paste instead of a dig through the code.
+
+
+Day10.
+Grafana plugin LFI (CVE-2021-43798)
+Clean GET file-read: /public/plugins/<plugin>/../../etc/passwd. Shipped four plugin names (alertlist/graph/table/text) in case one's disabled. match root:...:0:0:, require 200.
+
+Result:
+- grafana_plugin_path_traversal, high, CWE-22. First check to carry references[] (NVD + the Grafana post).
+- Remediation: 8.3.1+, rotate grafana.ini and datasource creds if a read comes back.
+
+Analytics:
+- The plugin name is the only variable, so just try a handful rather than guess one.
+
+
+Day11.
+references[]
+Kept wanting the NVD/vendor link in the report without stuffing it into the remediation text by hand. So, optional references[] on a check, the builder appends it to the description. Validated as a list of strings, skip-on-bad like the rest.
+
+Result:
+- Grafana and Docker carry them now, they show in the description and pass through json/sarif untouched.
+- No model change, it's just string concat, so report_generator needed nothing.
+
+Analytics:
+- Metadata, not behaviour. The cheapest features are the ones that don't touch the request path or the schema.
+
+
+Day12.
+Jenkins + Docker
+Two "if it answers you're done" checks. Jenkins /script, the Groovy console reachable unauth, is code exec as the Jenkins user. Docker Engine API /version unauth is root via a privileged container.
+
+Result:
+- jenkins_script_console_exposed (match "Script Console|Groovy script") and docker_api_exposed. Both critical.
+- Docker uses match_all on ApiVersion + GitCommit/Arch/KernelVersion.
+
+Analytics:
+- "ApiVersion" on its own is too generic and would catch stray JSON. Two independent markers, same discipline as the Cisco dual-marker LFI.
+
+
+Day13.
+--validate-catalog
+Catalog's 28 now and it only grows by JSON edits, so I want to lint it. Added catalog_report() and a --validate-catalog flag: loads and validates cve_probes.json without scanning, prints built-in/external/total, lists anything skipped and why, exits non-zero on any skip.
+
+Result:
+- 7 + 21 = 28, exit 0. Fed it a bad severity and an unterminated regex, got named + exit 1.
+
+Analytics:
+- CI can fail a PR that breaks the catalog now, instead of finding out mid-scan from a log line. Same validator, moved to author time.
+
+
+Day14.
+generic LFI module
+cve_probe only does traversal against fixed appliance paths. The gap is the app's own params, the file/path/page/template/include/doc ones that read off disk. Wrote lfi_scanner, same shape as ssrf: candidates from crawled params plus a few appended, swap in traversal payloads, confirm on actual file content.
+
+Result:
+- path_traversal_lfi, high, CWE-22 (WSTG-ATHZ-01). Payloads are depth-8 ../ in plain/%2f/....//%00, plus win.ini and php://filter base64.
+- Markers (root:...:0:0:, [extensions], the base64 of <?php) can't appear in a payload, so an echo-only app finds nothing.
+- Wired into main, order after sqli, lfi-check profile, full is 25 modules now.
+
+Analytics:
+- Lost a chunk of time: first test came back 0 and I was sure the module was broken. It was my mock, but it pointed at a real bug. urlencode was percent-encoding the payload and double-encoding the %2f one, collapsing all five variants into one. Fixed by injecting the payload raw and only encoding the other params. The encoding is the whole point here, can't let urllib normalise it.
+
+
+Day15.
+tests + --list-cves
+Been re-running the same mocked checks by hand all month, so I finally wrote them down. tests/ with a little runner since there's no pytest on 3.13 here (pytest tests/ works too). Covers lfi (raw injection, the echo guard, every marker) and cve_probe (headers reaching curl, MS15-034 416, references, match_all, the validator, catalog shape). Also added --list-cves to dump the active catalog as a severity-sorted table for scoping.
+
+Result:
+- 14 tests, run_tests.py green, exit 0.
+- Writing them turned up that _finding read check["remediation"]/["cwe"] as hard keys. The validator fills those in, but switched to .get() so a future built-in can't blow up.
+- Pulled the merge into one all_checks(), scanner + linter + --list-cves all use it.
+
+Analytics:
+- The test that reproduces the urlencode bug is the one that keeps it fixed. The suite is just the month's mocked checks, frozen.
+
+
+Day16.
+more CVEs, the well-known infra stuff
+Took the catalog from 28 to 36: Spring Cloud Gateway Actuator (CVE-2022-22947), anonymous Kubernetes API and etcd, and the classic secret leaks.
+
+Result:
+- SCG: detect the exposed /actuator/gateway/routes, not the writable POST that RCEs.
+- k8s (/version, gitVersion+platform) and etcd (/version, etcdserver), both critical, cluster-wide.
+- SSH keys (/.ssh/id_rsa PEM header), .aws/credentials, .svn (wc.db SQLite), .htpasswd hashes, .DS_Store (Bud1).
+- +8 entries, still zero skips. Spot-checked each on a realistic body; k8s stays quiet against a 200 soft-404 (keys on content, not reachability).
+
+Analytics:
+- Every one is a plain GET keyed on content an echo can't fake. The SpEL RCE half of 22947 stays out. If a secret turns up, rotate first and write the finding after.
+
+
+Day17.
+wrap
+Offline pass end to end before closing the month.
+
+Result:
+- 36 checks load clean, header + references validation, MS15-034 416 vs 200, the 42013 and Grafana markers, k8s/etcd/secret spot-checks + the soft-404 negative, --validate-catalog happy and fail paths, the --list-cves table, LFI raw-injection + echo guard, 14/14 tests, profiles merge to 25 modules, py_compile clean, JSON valid.
+
+Analytics:
+- Same bar as always, the evidence gates (file content, exact status, two markers, a reachable console) keep the report honest. This month just aimed them at the edge instead of the app, and added a linter so the catalog stays trustworthy as it grows.

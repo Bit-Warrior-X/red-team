@@ -7,6 +7,8 @@
 # Every probe is a benign GET confirming a vulnerability *indicator* via a
 # response signature. Active RCE / code-eval variants are NOT implemented.
 #
+# A check may carry optional request headers[] (e.g. MS15-034's crafted Range) —
+# they ride on the GET and never add a request body, so the probe stays read-only.
 # curl --path-as-is required so ../ and ..; sequences are not normalised away.
 # Probes run concurrently per host for speed.
 # ============================================================
@@ -127,7 +129,7 @@ class CVEProbeScanner:
     def __init__(self, config: ScanConfig):
         self.config = config
         # Built-in checks plus any validated entries from assets/cve_probes.json.
-        self.checks = list(_CVE_CHECKS) + _load_external_checks()
+        self.checks = all_checks()
 
     async def run(self, targets: list[str]) -> list[Vulnerability]:
         seen: set[str] = set()
@@ -166,8 +168,11 @@ class CVEProbeScanner:
         # match_all: every pattern in the list must be present (e.g. CVE-2020-3452
         # requires two distinct file-content markers to confirm the LFI).
         all_patterns = [re.compile(p) for p in check.get("match_all", [])]
+        # Optional extra request headers (e.g. MS15-034 needs a crafted Range).
+        # A benign GET with a header is still read-only — no body is ever sent.
+        headers = [h for h in check.get("headers", []) if isinstance(h, str)]
         for path in check["paths"]:
-            status, body = await self._fetch(f"{base}{path}")
+            status, body = await self._fetch(f"{base}{path}", headers)
             if status is None:
                 continue
 
@@ -198,7 +203,7 @@ class CVEProbeScanner:
     def _finding(self, base: str, path: str, check: dict, status: int, evidence: str) -> Vulnerability:
         exposure = check.get("exposure_only", False)
         cve = check.get("cve") or ""
-        label = f"{check['name']}" + (f" ({cve})" if cve else "")
+        label = f"{check.get('name') or cve or 'known CVE'}" + (f" ({cve})" if cve else "")
         desc = (
             f"{label}. "
             + ("The vulnerable endpoint is reachable; confirm exploitability manually with "
@@ -207,6 +212,9 @@ class CVEProbeScanner:
                "An unauthenticated request returned the expected vulnerable-system signature, "
                "confirming the target is affected.")
         )
+        refs = [r for r in check.get("references", []) if isinstance(r, str)]
+        if refs:
+            desc += " References: " + ", ".join(refs) + "."
         if check.get("vuln_type"):
             vtype = check["vuln_type"]
         elif cve:
@@ -221,19 +229,23 @@ class CVEProbeScanner:
             parameter=None,
             payload=path,
             description=desc,
-            remediation=check["remediation"],
+            remediation=check.get("remediation", ""),
             evidence=evidence,
             tool="cve_probe_scanner",
             cve_id=cve_id,
-            cwe_id=check["cwe"],
+            cwe_id=check.get("cwe", ""),
             cvss_score=check["cvss"],
         )
 
-    async def _fetch(self, url: str) -> tuple[int | None, str]:
+    async def _fetch(self, url: str, headers: list[str] | None = None) -> tuple[int | None, str]:
         t = min(self.config.timeout, 12)
+        cmd = ["curl", "-s", "-i", "--path-as-is", "-A", "Mozilla/5.0",
+               "--max-time", str(t)]
+        for h in headers or []:
+            cmd += ["-H", h]
+        cmd.append(url)
         result = await run_tool(
-            ["curl", "-s", "-i", "--path-as-is", "-A", "Mozilla/5.0",
-             "--max-time", str(t), url],
+            cmd,
             timeout=t + 5,
             quiet=True,
         )
@@ -311,6 +323,12 @@ def _validate_check(entry: object) -> tuple[bool, str]:
         return False, "missing/invalid 'cvss'"
     if not (entry.get("match") or entry.get("match_all") or entry.get("exposure_only")):
         return False, "no matcher (need match, match_all or exposure_only)"
+    headers = entry.get("headers", [])
+    if not isinstance(headers, list) or not all(isinstance(h, str) and ":" in h for h in headers):
+        return False, "invalid 'headers' (want a list of 'Name: value' strings)"
+    refs = entry.get("references", [])
+    if not isinstance(refs, list) or not all(isinstance(r, str) for r in refs):
+        return False, "invalid 'references' (want a list of strings)"
     try:
         if entry.get("match"):
             re.compile(entry["match"])
@@ -323,3 +341,46 @@ def _validate_check(entry: object) -> tuple[bool, str]:
     entry.setdefault("remediation", "")
     entry.setdefault("name", entry.get("cve", "known CVE"))
     return True, ""
+
+
+def all_checks() -> list[dict]:
+    """The active catalog: built-in checks plus validated external ones. Used by
+    `main.py --list-cves` and by the scanner itself. Order is built-in first."""
+    return list(_CVE_CHECKS) + _load_external_checks()
+
+
+def catalog_report() -> dict:
+    """Lint the CVE catalog without scanning: how many checks load, and why any
+    external entry was skipped. Powers `main.py --validate-catalog` and is cheap
+    enough to drop into CI. Returns a dict so callers can format / exit on it."""
+    builtin = len(_CVE_CHECKS)
+    skipped: list[tuple[int, str]] = []
+    loaded_external = 0
+    if _EXTERNAL_CATALOG.is_file():
+        try:
+            raw = json.loads(_EXTERNAL_CATALOG.read_text(encoding="utf-8"))
+            entries = raw.get("checks", raw) if isinstance(raw, dict) else raw
+            if isinstance(entries, list):
+                for i, entry in enumerate(entries):
+                    ok, why = _validate_check(entry)
+                    if ok:
+                        loaded_external += 1
+                    else:
+                        if isinstance(entry, dict):
+                            paths = entry.get("paths")
+                            first_path = paths[0] if isinstance(paths, list) and paths else None
+                            name = entry.get("cve") or entry.get("name") or first_path or "(unnamed entry)"
+                        else:
+                            name = "(not an object)"
+                        skipped.append((i, f"{name}: {why}"))
+            else:
+                skipped.append((-1, "external catalog has no 'checks' list"))
+        except (json.JSONDecodeError, OSError) as e:
+            skipped.append((-1, f"unreadable external catalog: {e}"))
+    return {
+        "catalog_path": str(_EXTERNAL_CATALOG),
+        "builtin": builtin,
+        "external_loaded": loaded_external,
+        "total": builtin + loaded_external,
+        "skipped": skipped,
+    }

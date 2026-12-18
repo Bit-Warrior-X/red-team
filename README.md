@@ -1,8 +1,44 @@
-# RedScanner v0.9.0
+# RedScanner v0.10.0
 
 Async Python security orchestrator for web application and CDN red team engagements.
 Chains external recon/vuln tools into a single pipeline with structured JSON, HTML,
 Markdown, SARIF, and CSV output.
+
+## What's new in v0.10.0
+
+Edge and infrastructure exposure: the read-only `cve_probe` catalog grows past the
+web-framework bugs into enterprise appliances, classic server CVEs, and the
+"left the admin surface open" findings that start real incidents. The scanner can
+now send **request headers** on a probe, so header-triggered CVEs are detectable
+without ever sending a request body — and a new **LFI / path-traversal** module
+turns traversal from a per-CVE path into a vector that follows discovered params.
+
+| Feature | Details |
+|---------|---------|
+| LFI / path traversal (new module) | `lfi` — points file-ish params (`file`, `path`, `page`, `template`, `include`, …) at traversal payloads for `/etc/passwd`, `win.ini`, and `php://filter` source disclosure. `path_traversal_lfi` (high, **CWE-22**, WSTG-ATHZ-01). Evidence-first: fires only on **file content** (`root:…:0:0:`, win.ini section headers, a base64'd `<?php`) — never a reflected payload. Payload is injected raw so plain/encoded/null-byte variants stay distinct. New `lfi-check` profile; folds into `full` / `red-team` |
+| Header-aware probes | `cve_probe_scanner` accepts an optional `headers[]` (list of `Name: value`) per check and sends them on the GET. Still read-only — no body is ever sent. Validated like every other field; a malformed header skips the entry, the scan continues |
+| Apache 2.4.50 traversal | **CVE-2021-42013** (**CWE-22**) — the double-encoded `%%32%65` bypass of the incomplete 2.4.49 fix (CVE-2021-41773). Confirms on `root:…:0:0:`; with `mod_cgi` enabled it is also RCE |
+| IIS HTTP.sys (MS15-034) | **CVE-2015-1635** (**CWE-119**) — the first header-based probe: `Range: bytes=0-18446744073709551615` → HTTP **416** `Requested Range Not Satisfiable` on an unpatched host. Detection only; the DoS/large-range variant is never sent |
+| MOVEit Transfer | **CVE-2023-34362** (**CWE-89**) — a reachable `/human.aspx` console is the Cl0p SQLi surface; flagged `high` so the build gets verified and `human2.aspx` webshells get hunted |
+| Grafana plugin LFI | **CVE-2021-43798** (**CWE-22**) — `/public/plugins/<plugin>/../../…/etc/passwd` reads arbitrary files; confirms on `root:…:0:0:`. Carries `references[]` to NVD + the Grafana advisory |
+| Orchestrator & secret exposure (+8) | **Spring Cloud Gateway** Actuator (**CVE-2022-22947** surface), unauthenticated **Kubernetes API** and **etcd** (**CWE-306**, critical — full cluster compromise), plus classic secret leaks: **SSH private keys** (`/.ssh/id_rsa`, **CWE-312**), **`.aws/credentials`** (**CWE-522**), exposed **`.svn`** working copy (**CWE-538**), **`.htpasswd`** hashes and **`.DS_Store`** directory listings |
+| Unauth admin/control planes | Jenkins **`/script`** Groovy console reachable unauthenticated (**CWE-306**, critical — remote code as the Jenkins user) and the **Docker Engine API** `/version` exposed (**CWE-306**, critical — remote root via a privileged container) |
+| Infra exposure (+3) | Exposed **`.git`** directory (**CWE-538**, source + history + secrets), Apache **`mod_status`** `/server-status` (**CWE-200**), and unauthenticated **Elasticsearch** REST API (**CWE-306**) |
+| Finding references | Optional `references[]` (URLs) on any catalog entry are appended to the finding description, so a report links straight to the advisory |
+| Catalog linter | `python main.py --validate-catalog` loads and validates `cve_probes.json` without scanning, prints built-in/external/total counts, and **exits non-zero** listing any skipped entry and why — drop it into CI |
+| Catalog table | `python main.py --list-cves` prints the active catalog (severity-sorted) with CVE, CWE, CVSS, matcher type and name — a quick inventory for scoping / reporting |
+| Offline test suite | `tests/` — dependency-free, deterministic tests for the `lfi` and `cve_probe` modules (raw-injection, echo guards, marker fire, header passing, `references[]`, validator, catalog shape). Run `python tests/run_tests.py` (or `pytest tests/`); exits non-zero on failure |
+| New profile | `edge-cves` (`recon, tech_fingerprint, cve_probe`) — fingerprint the stack, then fire the whole read-only CVE catalog (now **36 checks**: 7 built-in + 29 in `cve_probes.json`) |
+
+```bash
+python main.py --profile edge-cves          # stack fingerprint + full CVE catalog
+python main.py --profile lfi-check          # LFI / path traversal on crawled params
+python main.py --profile known-cves         # read-only CVE probes only
+python main.py --validate-catalog           # lint cve_probes.json (CI-friendly)
+python main.py --list-cves                  # print the active CVE catalog as a table
+python main.py --profile full               # 25 modules (adds lfi)
+python tests/run_tests.py                   # offline module tests (no network)
+```
 
 ## What's new in v0.9.0
 
@@ -60,8 +96,28 @@ and enable IMDSv2 before the code fix lands.
 } ] }
 ```
 
+Matchers: `match` (one regex), `match_all` (every regex must be present), or
+`exposure_only` (reachability, optional `require_status`). `require_status` gates
+on an exact HTTP status. Optional `headers` (a list of `"Name: value"` strings,
+v0.10+) are sent on the GET — handy for header-triggered CVEs such as MS15-034's
+`Range` probe, which pairs `headers` with `require_status: 416`:
+
+```json
+{ "cve": "CVE-2015-1635", "cwe": "CWE-119", "severity": "high", "cvss": 7.5,
+  "name": "IIS HTTP.sys range overflow (MS15-034)",
+  "paths": ["/", "/iisstart.htm"],
+  "headers": ["Range: bytes=0-18446744073709551615"],
+  "match": "Requested Range Not Satisfiable", "require_status": 416,
+  "remediation": "Apply MS15-034." }
+```
+
+Optional `references` (a list of URL strings) are appended to the finding
+description — link straight to the NVD entry / vendor advisory. Run
+`python main.py --validate-catalog` after editing to confirm every entry loads
+(it exits non-zero and names anything skipped).
+
 Keep entries **read-only** (a benign GET confirming a file read / exposed
-endpoint). Do not add active RCE/OAST payloads.
+endpoint). `headers` carry no request body. Do not add active RCE/OAST payloads.
 
 ## What's new in v0.7.1
 

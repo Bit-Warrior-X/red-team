@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """
-RedScanner v0.9.0 — web vulnerability discovery orchestrator with a research-driven red-team plan.
+RedScanner v0.10.0 — web vulnerability discovery orchestrator with a research-driven red-team plan.
 
 Usage:
     python main.py --profile full
     python main.py --profile auth-security
     python main.py --profile access-control
     python main.py --profile known-cves
+    python main.py --profile edge-cves
     python main.py --profile ssrf-check
     python main.py --profile php-stack
     python main.py --profile js-recon
@@ -22,7 +23,7 @@ Usage:
 
 from __future__ import annotations
 
-__version__ = "0.9.0"
+__version__ = "0.10.0"
 
 # Severity ranking, most→least severe, used by --fail-on gating.
 SEVERITY_RANK = {"critical": 0, "high": 1, "medium": 2, "low": 3, "info": 4}
@@ -48,6 +49,7 @@ from modules.header_scanner import HeaderScanner
 from modules.http_methods_scanner import HTTPMethodsScanner
 from modules.js_secrets_scanner import JSSecretsScanner
 from modules.jwt_scanner import JWTScanner
+from modules.lfi_scanner import LFIScanner
 from modules.naabu_scanner import NaabuScanner
 from modules.nikto_scanner import NiktoScanner
 from modules.open_redirect_scanner import OpenRedirectScanner
@@ -98,6 +100,7 @@ PROFILES: dict[str, list[str]] = {
         "cve_probe",
         "xss",
         "sqli",
+        "lfi",
         "api_leak",
         "js_secrets",
         "graphql",
@@ -125,6 +128,7 @@ PROFILES: dict[str, list[str]] = {
         "cve_probe",
         "xss",
         "sqli",
+        "lfi",
         "api_leak",
         "js_secrets",
         "graphql",
@@ -147,8 +151,12 @@ PROFILES: dict[str, list[str]] = {
     "auth-security": ["recon", "wayback", "jwt", "open_redirect", "header_check"],
     "access-control": ["recon", "trust_header", "header_check"],
     "known-cves": ["recon", "cve_probe"],
+    # v0.10: edge/appliance + infra exposure CVE probes (read-only GET catalog).
+    "edge-cves": ["recon", "tech_fingerprint", "cve_probe"],
     # v0.8: SSRF-prone URL params → cloud instance metadata (CWE-918).
     "ssrf-check": ["recon", "wayback", "ssrf"],
+    # v0.10: LFI / path traversal on crawled file-ish params (CWE-22).
+    "lfi-check": ["recon", "wayback", "lfi"],
     # v0.9: framework/CMS-aware surface.
     "php-stack": ["recon", "tech_fingerprint", "cve_probe", "header_check"],
     "js-recon": ["recon", "tech_fingerprint", "js_secrets", "api_leak"],
@@ -171,6 +179,7 @@ MODULE_ORDER = [
     "cve_probe",
     "xss",
     "sqli",
+    "lfi",
     "api_leak",
     "js_secrets",
     "graphql",
@@ -498,6 +507,17 @@ class RedScanner:
             self.results.modules_run.append("open_redirect")
             self.db.save_vulns(self.scan_id, vulns, module="open_redirect")
             log.info("Open redirect scanner reported %s findings", len(vulns))
+            return
+
+        if name == "lfi":
+            log.info("=" * 60)
+            log.info("PHASE: LFI / path traversal via app params (WSTG-ATHZ-01)")
+            log.info("=" * 60)
+            vulns = await LFIScanner(self.config).run(self._deep_targets())
+            self.results.vulnerabilities.extend(vulns)
+            self.results.modules_run.append("lfi")
+            self.db.save_vulns(self.scan_id, vulns, module="lfi")
+            log.info("LFI scanner reported %s findings", len(vulns))
             return
 
         if name == "ssrf":
@@ -837,6 +857,10 @@ def parse_args():
     p.add_argument("--timeout", default=30, type=int, help="HTTP/tool timeout (seconds)")
     p.add_argument("--rate-limit", default=50, type=int, help="Nuclei requests/sec")
     p.add_argument("--list-profiles", action="store_true", help="List profiles and exit")
+    p.add_argument("--validate-catalog", action="store_true",
+                   help="Lint the cve_probe catalog (assets/cve_probes.json) and exit")
+    p.add_argument("--list-cves", action="store_true",
+                   help="Print the active cve_probe catalog as a table and exit")
     p.add_argument("--max-wayback", type=int, default=50, help="Cap historical URLs")
     p.add_argument(
         "--max-deep",
@@ -1033,6 +1057,46 @@ def main():
         print("Profiles:")
         for name, mods in sorted(profiles.items()):
             print(f"  {name}: {', '.join(mods)}")
+        return
+
+    if args.validate_catalog:
+        from modules.cve_probe_scanner import catalog_report
+        rep = catalog_report()
+        print(f"CVE probe catalog: {rep['catalog_path']}")
+        print(f"  built-in checks : {rep['builtin']}")
+        print(f"  external loaded : {rep['external_loaded']}")
+        print(f"  total active    : {rep['total']}")
+        if rep["skipped"]:
+            print(f"  skipped         : {len(rep['skipped'])}")
+            for idx, why in rep["skipped"]:
+                where = f"#{idx}" if idx >= 0 else "catalog"
+                print(f"    - {where}: {why}")
+            sys.exit(1)
+        print("  skipped         : 0  (catalog OK)")
+        return
+
+    if args.list_cves:
+        from modules.cve_probe_scanner import all_checks
+        checks = all_checks()
+
+        def _matcher(c: dict) -> str:
+            if c.get("exposure_only"):
+                return "exposure"
+            if c.get("match_all"):
+                return "match_all"
+            if c.get("headers"):
+                return "match+hdr"
+            return "match"
+
+        order = {"critical": 0, "high": 1, "medium": 2, "low": 3, "info": 4}
+        checks = sorted(checks, key=lambda c: (order.get(c.get("severity"), 9), c.get("name", "")))
+        print(f"Active cve_probe catalog — {len(checks)} checks\n")
+        print(f"  {'SEV':<8} {'CVSS':<5} {'CVE':<16} {'CWE':<8} {'MATCHER':<10} NAME")
+        print(f"  {'-'*8} {'-'*5} {'-'*16} {'-'*8} {'-'*10} {'-'*40}")
+        for c in checks:
+            print(f"  {c.get('severity',''):<8} {str(c.get('cvss','')):<5} "
+                  f"{(c.get('cve') or '—'):<16} {c.get('cwe',''):<8} "
+                  f"{_matcher(c):<10} {c.get('name','')}")
         return
 
     if args.resume and args.target_file:

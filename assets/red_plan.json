@@ -1,8 +1,8 @@
 {
   "title": "Red team engagement plan",
-  "description": "RedScanner v0.9.0 — framework/CMS-aware: tech fingerprint + version disclosure (WSTG-INFO-02, CWE-200), React/Next source-map & config exposure (js_secrets, CWE-540/200), Next.js middleware bypass CVE-2025-29927 (CWE-285), and an expanded PHP/CMS read-only CVE catalog (Laravel/Symfony/WordPress/phpMyAdmin/Drupal/PHP-CGI). Plus v0.8 cloud-metadata SSRF (CWE-918), v0.7 JWT/session, open redirect, anti-bot, trust-header bypass. Resume: python main.py --resume. Multi-target: --target-file targets.txt.",
-  "domain": "www.skycloud.com.tw",
-  "base_url": "http://www.skycloud.com.tw/",
+  "description": "RedScanner v0.10.0 — expanded read-only CVE catalog for edge/appliance + infra exposure: Apache 2.4.50 traversal (CVE-2021-42013, CWE-22), IIS HTTP.sys MS15-034 (CVE-2015-1635, CWE-119, Range-header probe), MOVEit Transfer console (CVE-2023-34362, CWE-89), Grafana plugin LFI (CVE-2021-43798, CWE-22), exposed .git (CWE-538), Apache mod_status (CWE-200), unauthenticated Elasticsearch / Jenkins script console / Docker Engine API (CWE-306). cve_probe_scanner now supports per-check request headers and references[] (still GET-only), with --validate-catalog / --list-cves tooling and an offline test suite (tests/). Catalog = 36 read-only checks, including Spring Cloud Gateway (CVE-2022-22947), unauth Kubernetes/etcd APIs (CWE-306), and classic secret exposure (SSH keys CWE-312, .aws/credentials CWE-522, .svn CWE-538, .htpasswd, .DS_Store). New lfi module: evidence-first local file inclusion / path traversal on crawled file-ish params (CWE-22, WSTG-ATHZ-01); full = 25 modules. Plus v0.9 framework/CMS awareness (tech fingerprint, js_secrets, Next.js CVE-2025-29927), v0.8 cloud-metadata SSRF (CWE-918), v0.7 JWT/session, open redirect, anti-bot, trust-header bypass. Resume: python main.py --resume. Multi-target: --target-file targets.txt.",
+  "domain": "sec-test.skycloud.tw",
+  "base_url": "http://sec-test.skycloud.tw/",
   "cdn_origin_ip": "38.60.218.193",
   "dirbust_wordlist": "assets/wordlists/common.txt",
   "strict_domain_reports": false,
@@ -17,9 +17,9 @@
     "NIST SP 800-115 — Technical Guide for Security Testing"
   ],
   "profiles": {
-    "full": ["recon", "wayback", "naabu", "takeover", "antibot", "tech_fingerprint", "nuclei", "cve_probe", "xss", "sqli", "api_leak", "js_secrets", "graphql", "jwt", "header_check", "http_methods", "open_redirect", "ssrf", "cors", "tls", "dirbust", "cdn_bypass", "trust_header", "nikto"],
+    "full": ["recon", "wayback", "naabu", "takeover", "antibot", "tech_fingerprint", "nuclei", "cve_probe", "xss", "sqli", "lfi", "api_leak", "js_secrets", "graphql", "jwt", "header_check", "http_methods", "open_redirect", "ssrf", "cors", "tls", "dirbust", "cdn_bypass", "trust_header", "nikto"],
     "lite": ["recon", "nuclei", "xss", "sqli", "api_leak", "header_check"],
-    "red-team": ["recon", "wayback", "naabu", "takeover", "antibot", "tech_fingerprint", "nuclei", "cve_probe", "xss", "sqli", "api_leak", "js_secrets", "graphql", "jwt", "header_check", "http_methods", "open_redirect", "ssrf", "cors", "tls", "dirbust", "cdn_bypass", "trust_header", "nikto"],
+    "red-team": ["recon", "wayback", "naabu", "takeover", "antibot", "tech_fingerprint", "nuclei", "cve_probe", "xss", "sqli", "lfi", "api_leak", "js_secrets", "graphql", "jwt", "header_check", "http_methods", "open_redirect", "ssrf", "cors", "tls", "dirbust", "cdn_bypass", "trust_header", "nikto"],
     "web-hardening": ["recon", "header_check", "http_methods", "cors", "tls", "trust_header"],
     "discovery": ["recon", "naabu", "dirbust"],
     "cdn-test": ["recon", "cors", "tls", "cdn_bypass", "header_check"],
@@ -27,6 +27,7 @@
     "auth-security": ["recon", "wayback", "jwt", "open_redirect", "header_check"],
     "access-control": ["recon", "trust_header", "header_check"],
     "known-cves": ["recon", "cve_probe"],
+    "edge-cves": ["recon", "tech_fingerprint", "cve_probe"],
     "ssrf-check": ["recon", "wayback", "ssrf"],
     "php-stack": ["recon", "tech_fingerprint", "cve_probe", "header_check"],
     "js-recon": ["recon", "tech_fingerprint", "js_secrets", "api_leak"],
@@ -37,9 +38,31 @@
     "quick": ["recon", "antibot", "nuclei", "header_check"],
     "osint-prep": ["recon", "wayback"],
     "april-vuln": ["recon", "wayback", "nuclei", "xss", "sqli", "api_leak", "header_check"],
-    "header-only": ["recon", "header_check"]
+    "header-only": ["recon", "header_check"],
+    "lfi-check": ["recon", "wayback", "lfi"]
   },
   "manual_phases": [
+    {
+      "name": "December — RedScanner v0.10 (edge/appliance + infra exposure CVE probes, header-aware GETs, LFI vector)",
+      "tasks": [
+        "Edge/CVE sweep: python main.py --profile edge-cves (tech_fingerprint + the full read-only cve_probe catalog, now 36 checks)",
+        "Orchestrator / secret exposure: an open Kubernetes API, etcd, or Spring Cloud Gateway Actuator (CVE-2022-22947) is cluster-wide critical — isolate and rotate. An exposed SSH key / .aws credentials file = rotate that secret immediately",
+        "LFI / path traversal: python main.py --profile lfi-check (file-ish params → /etc/passwd, win.ini, php://filter). Finding = FILE CONTENT in body, not a reflected payload; CWE-22",
+        "Confirm LFI by hand: curl -s --path-as-is 'http://<host>/?file=../../../../../../etc/passwd' — a root:...:0:0: line is the proof. Then resolve paths against a fixed base dir and allow-list file IDs",
+        "Lint the catalog before a run: python main.py --validate-catalog (exits non-zero and names any skipped entry)",
+        "Inventory the catalog for scoping: python main.py --list-cves (severity-sorted SEV/CVSS/CVE/CWE/matcher/name table)",
+        "Regression-check the detection logic offline: python tests/run_tests.py (14 tests, no network; pytest tests/ also works)",
+        "Grafana CVE-2021-43798: if /public/plugins/<plugin>/../../etc/passwd reads back, rotate grafana.ini secrets + datasource creds and upgrade to 8.3.1+",
+        "Jenkins /script and Docker /version are flagged critical if reachable unauthenticated — treat as full host compromise, confirm scope, lock down (auth matrix / local socket + TLS) and rotate",
+        "Apache CVE-2021-42013: if 2.4.50 double-encoded traversal reads /etc/passwd, treat as RCE when mod_cgi is on — upgrade httpd to 2.4.51+ now",
+        "MS15-034 (CVE-2015-1635): the probe sends Range: bytes=0-18446744073709551615 and keys on HTTP 416 'Requested Range Not Satisfiable'. Confirm, then apply the IIS/HTTP.sys patch — do NOT send the DoS/large-range variant",
+        "MOVEit (CVE-2023-34362): a reachable /human.aspx is the Cl0p SQLi surface. Verify build is patched and hunt for human2.aspx webshells / unexpected admin accounts",
+        "Exposed .git: reconstruct with git-dumper in an authorised scope, grep history for secrets, and rotate anything found; block /.git at the edge",
+        "Confirm Elasticsearch exposure by hand: curl -s http://<host>:9200/_cluster/health — open clusters get scraped/ransomed; enable auth+TLS and firewall 9200",
+        "cve_probes.json stays read-only GET-only (headers[] allowed, never a request body). No RCE/OAST payloads in the catalog",
+        "Full pipeline: python main.py --profile full (now 25 modules with lfi)"
+      ]
+    },
     {
       "name": "November — RedScanner v0.8 / v0.9 (SSRF, CVE catalog, framework/CMS awareness)",
       "tasks": [

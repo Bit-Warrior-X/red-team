@@ -1,0 +1,188 @@
+December 2026 Work Progress — Red Team / Security Engineering
+==========================================================
+Engineer : Cliff (Anton) — anton@skycloud.com.tw
+Period   : 2026-12-01 to 2026-12-31
+Project  : RedScanner v0.9.0 → v0.10.0
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+OVERVIEW
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+December ships one release. v0.10 pushes the read-only CVE catalog past the
+web-framework bugs into the edge/appliance and infrastructure-exposure CVEs
+that start real incidents — plus the one scanner capability that was blocking
+a whole class of them: per-check request headers.
+
+RedScanner v0.10.0 includes:
+  - modules/cve_probe_scanner.py — optional headers[] + references[] on a probe
+    (still GET-only), plus a catalog_report() linter
+  - assets/cve_probes.json — seventeen new read-only checks (catalog now 36)
+      · CVE-2021-42013  Apache 2.4.50 traversal (2.4.49 fix bypass)  CWE-22
+      · CVE-2015-1635   IIS HTTP.sys range overflow (MS15-034)       CWE-119
+      · CVE-2023-34362  MOVEit Transfer console exposed              CWE-89
+      · CVE-2021-43798  Grafana plugin path traversal (LFI)          CWE-22
+      · CVE-2022-22947  Spring Cloud Gateway Actuator exposed        CWE-200
+      · Jenkins /script Groovy console reachable unauth              CWE-306
+      · Docker Engine API exposed unauthenticated                    CWE-306
+      · Kubernetes API server exposed unauthenticated                CWE-306
+      · etcd key-value API exposed unauthenticated                   CWE-306
+      · SSH private key exposed in web root                          CWE-312
+      · cloud credentials file exposed (.aws/credentials)            CWE-522
+      · exposed .git directory / .svn working copy                   CWE-538
+      · Apache mod_status, .htpasswd, .DS_Store exposed              CWE-200
+      · unauthenticated Elasticsearch REST API                       CWE-306
+  - main.py --validate-catalog — lint cve_probes.json, exit non-zero on a skip
+  - main.py --list-cves — print the active catalog as a severity-sorted table
+  - modules/lfi_scanner.py — NEW: LFI / path traversal on crawled params (CWE-22)
+  - tests/ — NEW: dependency-free offline suite (14 tests) + runner
+  - Profiles: edge-cves, lfi-check; full = 25 modules
+  - Version 0.10.0 across main.py and report JSON/HTML/SARIF/CSV
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+HEADER-AWARE PROBES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  - cve_probe checks may carry headers[] ("Name: value" strings)
+  - Sent as curl -H on the existing GET — no request body is ever added,
+    so the catalog stays read-only by construction
+  - Validated like every other field: a header without a colon, or a
+    non-list headers value, skips that one entry; the scan continues
+  - Unblocks header-triggered detections — first user is MS15-034
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+EDGE / APPLIANCE CVEs
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  - CVE-2021-42013: the double-encoded %%32%65 traversal that bypasses the
+    incomplete 2.4.49 fix (CVE-2021-41773). Confirms on root:...:0:0:;
+    with mod_cgi enabled it is also RCE. Sits beside the 41773 built-in
+  - CVE-2015-1635 (MS15-034): Range: bytes=0-18446744073709551615 →
+    HTTP 416 "Requested Range Not Satisfiable" on an unpatched HTTP.sys.
+    Detection only — the DoS / large-range variant is never sent
+  - CVE-2023-34362: a reachable /human.aspx is the Cl0p SQLi surface.
+    Flagged high so the build gets verified and human2.aspx webshells
+    get hunted. Mapped CWE-89
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+GRAFANA + UNAUTH CONTROL PLANES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  - CVE-2021-43798: Grafana plugin path traversal. /public/plugins/<plugin>/
+    ../../../etc/passwd reads arbitrary files; confirms on root:...:0:0:.
+    Carries references[] to NVD + the Grafana advisory
+  - Jenkins /script (CWE-306): the Groovy console reachable unauthenticated is
+    remote code as the Jenkins user — critical, treat as host compromise
+  - Docker Engine API (CWE-306): /version exposed unauthenticated is remote
+    root via a privileged container — critical. match_all on ApiVersion +
+    GitCommit/Arch/KernelVersion so a random JSON page doesn't trip it
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+INFRASTRUCTURE EXPOSURE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  - Exposed .git (CWE-538): /.git/config or /.git/HEAD → reconstruct source
+    and history, usually with hard-coded secrets. Rotate anything found
+  - Apache mod_status (CWE-200): /server-status leaks live request URLs,
+    client IPs and vhosts — a free map and timing oracle for the app
+  - Elasticsearch unauth (CWE-306): /_cluster/health etc. with no auth;
+    high, because open clusters are routinely scraped and ransomed
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ORCHESTRATORS + SECRET EXPOSURE (world-known methods)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  - Kubernetes API (CWE-306): /version with gitVersion+platform → anonymous
+    kube-apiserver. etcd (CWE-306): /version with etcdserver → the store
+    behind every k8s secret. Both critical = cluster-wide compromise
+  - Spring Cloud Gateway (CVE-2022-22947): /actuator/gateway/routes exposed
+    is the SpEL-injection RCE surface. Detection is read-only (the writable
+    POST that triggers RCE is not in the catalog). references[] to NVD
+  - SSH private key (CWE-312): /.ssh/id_rsa etc. matched on the PEM header —
+    rotate the pair on sight. .aws/credentials (CWE-522): aws_access_key_id
+    → deactivate + rotate the key now
+  - .svn working copy (CWE-538, SQLite wc.db), .htpasswd (hashes for offline
+    cracking), .DS_Store (Bud1 magic → hidden filenames). The boring leaks
+    that open real doors — same lesson as the exposed .git
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+LFI / PATH TRAVERSAL — NEW ATTACK VECTOR
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  - lfi_scanner.py — traversal follows discovered params instead of only the
+    fixed appliance paths in cve_probe. File-ish params (file, path, page,
+    template, include, doc, …) on crawled URLs, plus a few appended
+  - Payloads: ../ depth-8 (plain / %2f-encoded / ....// bypass / %00), the
+    Windows win.ini variants, and php://filter base64 source disclosure
+  - Evidence-first: fires only on FILE CONTENT — root:...:0:0:, win.ini
+    section headers, or a base64 blob decoding to <?php. A reflected payload
+    never matches (echo-only app → 0 findings, verified)
+  - Payload injected RAW into the query (urlencode would percent- and
+    double-encode it, collapsing the plain/encoded/null-byte variants)
+  - path_traversal_lfi, high, CWE-22 (WSTG-ATHZ-01). Per-host candidate +
+    finding budgets; concurrent probes. Profile lfi-check; folds into full
+  - Still read-only: a GET that reads a file. No RCE / log-poison / wrapper
+    write chains — detection stops at the read
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+REFERENCES + CATALOG LINTER
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  - references[] (list of URLs) on any check → appended to the finding
+    description so the report links straight to the advisory
+  - main.py --validate-catalog loads + validates cve_probes.json without
+    scanning: prints built-in/external/total, lists every skipped entry with
+    the reason, and exits non-zero on any skip. CI-friendly
+  - main.py --list-cves prints the active catalog as a severity-sorted table
+    (SEV / CVSS / CVE / CWE / matcher / name) — scoping + reporting inventory
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+OFFLINE TEST SUITE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  - tests/ — the mocked checks I'd been running by hand are now permanent
+    regression tests. No network, deterministic, no third-party dep
+  - test_lfi_scanner: raw-injection (slashes intact, no double-encode),
+    echo-only → 0 findings, passwd/win.ini/php-filter markers, appended
+    params, marker-vs-payload safety
+  - test_cve_probe_scanner: headers reach curl (-H + --path-as-is), MS15-034
+    416-only, references[] in desc, match_all needs every marker, validator
+    accept/reject branches, catalog loads clean (36, zero skips)
+  - tests/run_tests.py runs them without pytest (python 3.13 here has none);
+    pytest tests/ also works. 14 passed, exit 0
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+TESTING
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+- Loader: all 29 external + 7 built-in = 36 checks load with zero skips
+- New entries spot-checked: k8s/etcd/SSH-key/.aws/.htpasswd/.DS_Store/SCG all
+  fire on representative content; k8s stays clean against a 200 soft-404 HTML
+- headers + references validation: good → pass; missing-colon / non-list → skip
+- MS15-034 offline: headers reach the fetch; 416 + signature → high finding;
+  patched host (HTTP 200) → no finding
+- Grafana offline: root:...:0:0: body → high, cve_id set, references in desc
+- --validate-catalog: happy path exits 0; a bad entry → exit 1 + named reason
+- LFI offline: passwd content → path_traversal_lfi high; payload sent raw with
+  slashes intact; sibling params preserved; echo-only app → 0 findings
+- --list-profiles shows edge-cves + lfi-check; full = 25 modules; merges both
+- tests/run_tests.py: 14 passed, exit 0; --list-cves renders 36-row table
+- py_compile clean across main.py and the touched modules; JSON valid
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+FILES DELIVERED
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  modules/cve_probe_scanner.py          (headers[] + references[] + linter)
+  modules/lfi_scanner.py                (NEW — LFI / path traversal, CWE-22)
+  tests/test_lfi_scanner.py             (NEW — offline LFI tests)
+  tests/test_cve_probe_scanner.py       (NEW — offline cve_probe tests)
+  tests/run_tests.py                    (NEW — pytest-free runner)
+  assets/cve_probes.json                (+17 read-only checks, catalog = 36)
+  main.py                               (v0.10.0, edge-cves + lfi + lfi-check,
+                                         --validate-catalog, --list-cves;
+                                         full = 25 modules)
+  modules/report_generator.py           (v0.10.0)
+  assets/red_plan.json                  (v0.10.0, edge-cves, December phase)
+  README.md                             (What's new in v0.10.0)
+  assets/WorkHours_December.txt
+  assets/December.txt

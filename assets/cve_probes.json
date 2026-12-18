@@ -1,5 +1,5 @@
 {
-    "_comment": "Extra read-only CVE detection checks for modules/cve_probe_scanner.py. Loaded and merged with the built-in checks at runtime. Each entry: cve, cwe, name, severity (critical|high|medium|low|info), cvss, paths[], and a matcher — one of: match (regex, body), match_all (list of regexes, all required), or exposure_only=true (reachability, optional require_status). require_status gates on an exact HTTP status. KEEP THESE READ-ONLY: a benign GET that confirms a file read / exposed endpoint. Do NOT add active RCE/OAST payloads here.",
+    "_comment": "Extra read-only CVE detection checks for modules/cve_probe_scanner.py. Loaded and merged with the built-in checks at runtime. Each entry: cve, cwe, name, severity (critical|high|medium|low|info), cvss, paths[], and a matcher — one of: match (regex, body), match_all (list of regexes, all required), or exposure_only=true (reachability, optional require_status). require_status gates on an exact HTTP status. Optional headers[] (list of 'Name: value' strings) add request headers to the GET — still read-only, no request body is ever sent (e.g. MS15-034 needs a crafted Range). Optional references[] (list of URL strings) are appended to the finding description. KEEP THESE READ-ONLY: a benign GET that confirms a file read / exposed endpoint. Do NOT add active RCE/OAST payloads here.",
     "checks": [
       {
         "cve": "CVE-2020-3452",
@@ -145,6 +145,228 @@
         "require_status": 200,
         "vuln_type": "php_cgi_source_disclosure",
         "remediation": "Upgrade PHP and do not run PHP as a raw CGI; the ?-s / argument-injection class also enables RCE (CVE-2012-1823 / CVE-2024-4577)."
+      },
+
+      {
+        "cve": "CVE-2021-42013",
+        "cwe": "CWE-22",
+        "name": "Apache HTTP Server 2.4.50 path traversal (2.4.49 fix bypass)",
+        "severity": "high",
+        "cvss": 7.5,
+        "paths": [
+          "/icons/.%%32%65/%%32%65/%%32%65/%%32%65/%%32%65/%%32%65/etc/passwd",
+          "/cgi-bin/.%%32%65/.%%32%65/.%%32%65/.%%32%65/etc/passwd"
+        ],
+        "match": "root:.*:0:0:",
+        "vuln_type": "apache_2450_path_traversal",
+        "remediation": "Upgrade Apache httpd to 2.4.51+. 2.4.50 only partially fixed CVE-2021-41773; the double-encoded %%32%65 sequence bypasses it. With mod_cgi enabled this traversal is also RCE."
+      },
+      {
+        "cve": "CVE-2015-1635",
+        "cwe": "CWE-119",
+        "name": "Microsoft IIS HTTP.sys range request integer overflow (MS15-034)",
+        "severity": "high",
+        "cvss": 7.5,
+        "paths": ["/", "/iisstart.htm", "/welcome.png", "/iis-85.png"],
+        "headers": ["Range: bytes=0-18446744073709551615"],
+        "match": "Requested Range Not Satisfiable",
+        "require_status": 416,
+        "vuln_type": "iis_httpsys_rangeoverflow",
+        "remediation": "Apply MS15-034. A crafted Range header triggers a HTTP.sys integer overflow (DoS, potential kernel memory disclosure/RCE). The 416 + 'Requested Range Not Satisfiable' response confirms the host is unpatched; do not send the DoS variant."
+      },
+      {
+        "cve": "CVE-2023-34362",
+        "cwe": "CWE-89",
+        "name": "Progress MOVEit Transfer console exposed (SQLi advisory surface)",
+        "severity": "high",
+        "cvss": 9.8,
+        "paths": ["/human.aspx", "/guestaccess.aspx"],
+        "match": "(MOVEit Transfer|MOVEit\\.DMZ|moveitisapi)",
+        "require_status": 200,
+        "vuln_type": "moveit_transfer_exposed",
+        "remediation": "A reachable MOVEit Transfer web console is the CVE-2023-34362 (and later 2023-35036/35708) SQLi attack surface exploited by Cl0p. Confirm the build is patched, restrict the console by IP/VPN, and hunt for human2.aspx webshells."
+      },
+      {
+        "cve": "",
+        "cwe": "CWE-538",
+        "name": "Exposed .git directory (source + history disclosure)",
+        "severity": "medium",
+        "cvss": 5.3,
+        "paths": ["/.git/config", "/.git/HEAD"],
+        "match": "(\\[core\\]|repositoryformatversion|ref: refs/heads/)",
+        "require_status": 200,
+        "vuln_type": "git_directory_exposed",
+        "remediation": "Block /.git at the web server (or deploy from an export without it). A reachable .git lets anyone reconstruct source and history, often including hard-coded secrets — rotate anything found."
+      },
+      {
+        "cve": "",
+        "cwe": "CWE-200",
+        "name": "Apache mod_status server-status page exposed",
+        "severity": "medium",
+        "cvss": 5.3,
+        "paths": ["/server-status", "/server-status?auto"],
+        "match": "(Apache Server Status|Total Accesses:|<title>Apache Status)",
+        "require_status": 200,
+        "vuln_type": "apache_server_status_exposed",
+        "remediation": "Restrict mod_status to localhost/admin IPs (or disable it). The page leaks active request URLs, client IPs, vhosts and worker state that help an attacker map and time the app."
+      },
+      {
+        "cve": "",
+        "cwe": "CWE-306",
+        "name": "Elasticsearch REST API exposed without authentication",
+        "severity": "high",
+        "cvss": 7.5,
+        "paths": ["/_cluster/health", "/_cat/indices?v", "/_nodes"],
+        "match_all": ["\"cluster_name\"", "\"(status|number_of_nodes)\""],
+        "require_status": 200,
+        "vuln_type": "elasticsearch_unauth_exposed",
+        "remediation": "Never expose Elasticsearch to the internet unauthenticated. Enable the security realm (auth + TLS), bind to an internal interface, and firewall port 9200 — open clusters are routinely scraped and ransomed."
+      },
+
+      {
+        "cve": "CVE-2021-43798",
+        "cwe": "CWE-22",
+        "name": "Grafana plugin path traversal (local file read)",
+        "severity": "high",
+        "cvss": 7.5,
+        "paths": [
+          "/public/plugins/alertlist/../../../../../../../../etc/passwd",
+          "/public/plugins/graph/../../../../../../../../etc/passwd",
+          "/public/plugins/table/../../../../../../../../etc/passwd",
+          "/public/plugins/text/../../../../../../../../etc/passwd"
+        ],
+        "match": "root:.*:0:0:",
+        "require_status": 200,
+        "vuln_type": "grafana_plugin_path_traversal",
+        "remediation": "Upgrade Grafana to 8.3.1+ (fixes CVE-2021-43798). The traversal reads any file the Grafana process can — rotate grafana.ini secrets and datasource credentials if a read is confirmed.",
+        "references": [
+          "https://nvd.nist.gov/vuln/detail/CVE-2021-43798",
+          "https://grafana.com/blog/2021/12/07/grafana-8.3.1-8.2.7-8.1.8-and-8.0.7-released-with-high-severity-security-fix/"
+        ]
+      },
+      {
+        "cve": "",
+        "cwe": "CWE-306",
+        "name": "Jenkins script console reachable unauthenticated",
+        "severity": "critical",
+        "cvss": 9.8,
+        "paths": ["/script", "/jenkins/script"],
+        "match": "(Script Console|Groovy script)",
+        "require_status": 200,
+        "vuln_type": "jenkins_script_console_exposed",
+        "remediation": "The Groovy /script console runs arbitrary code as the Jenkins user. Require authentication, enable the access-control matrix, and never expose it to the network. Treat an open console as full host compromise and rotate credentials."
+      },
+      {
+        "cve": "",
+        "cwe": "CWE-306",
+        "name": "Docker Engine API exposed unauthenticated",
+        "severity": "critical",
+        "cvss": 9.8,
+        "paths": ["/version", "/info"],
+        "match_all": ["\"ApiVersion\"", "\"(GitCommit|Arch|KernelVersion)\""],
+        "require_status": 200,
+        "vuln_type": "docker_api_exposed",
+        "remediation": "An unauthenticated Docker Engine API (typically :2375) is remote root — an attacker can start a privileged container mounting the host. Bind the socket locally, require TLS client auth, and firewall 2375/2376.",
+        "references": ["https://docs.docker.com/engine/security/protect-access/"]
+      },
+
+      {
+        "cve": "CVE-2022-22947",
+        "cwe": "CWE-200",
+        "name": "Spring Cloud Gateway Actuator exposed (CVE-2022-22947 surface)",
+        "severity": "high",
+        "cvss": 8.1,
+        "paths": ["/actuator/gateway/routes", "/actuator/gateway/globalfilters"],
+        "match": "(\"route_id\"|\"predicate\"|\"route_object\"|GlobalFilter)",
+        "require_status": 200,
+        "vuln_type": "spring_cloud_gateway_actuator_exposed",
+        "remediation": "Disable or secure the Gateway Actuator endpoints. When writable they allow a SpEL code-injection RCE (CVE-2022-22947); upgrade Spring Cloud Gateway to 3.1.1+/3.0.7+ and set management.endpoint.gateway.enabled=false if unused.",
+        "references": ["https://nvd.nist.gov/vuln/detail/CVE-2022-22947"]
+      },
+      {
+        "cve": "",
+        "cwe": "CWE-306",
+        "name": "Kubernetes API server exposed unauthenticated",
+        "severity": "critical",
+        "cvss": 9.8,
+        "paths": ["/version", "/api", "/apis"],
+        "match_all": ["\"gitVersion\"", "\"(platform|goVersion|buildDate)\""],
+        "require_status": 200,
+        "vuln_type": "kubernetes_api_exposed",
+        "remediation": "An anonymous-readable kube-apiserver leaks cluster internals and often allows anonymous actions. Disable anonymous auth (--anonymous-auth=false), enforce RBAC, and never expose the API server (6443/8080) to the internet.",
+        "references": ["https://kubernetes.io/docs/concepts/security/controlling-access/"]
+      },
+      {
+        "cve": "",
+        "cwe": "CWE-306",
+        "name": "etcd key-value API exposed unauthenticated",
+        "severity": "critical",
+        "cvss": 9.8,
+        "paths": ["/version", "/v2/keys/"],
+        "match": "(\"etcdserver\"|\"etcdcluster\")",
+        "require_status": 200,
+        "vuln_type": "etcd_api_exposed",
+        "remediation": "etcd backs Kubernetes and stores every secret in the cluster. An open etcd (2379) is full cluster compromise — enable client-cert auth and TLS, and bind it to the control-plane network only."
+      },
+      {
+        "cve": "",
+        "cwe": "CWE-312",
+        "name": "SSH private key exposed in web root",
+        "severity": "critical",
+        "cvss": 9.1,
+        "paths": ["/.ssh/id_rsa", "/id_rsa", "/.ssh/id_ed25519", "/.ssh/id_dsa", "/.ssh/id_ecdsa"],
+        "match": "-----BEGIN (RSA |DSA |EC |OPENSSH )?PRIVATE KEY-----",
+        "require_status": 200,
+        "vuln_type": "ssh_private_key_exposed",
+        "remediation": "A private key served over HTTP must be treated as compromised: rotate the key pair immediately, remove it from the web root, and audit where the public key is authorized."
+      },
+      {
+        "cve": "",
+        "cwe": "CWE-522",
+        "name": "Cloud credentials file exposed (.aws/credentials)",
+        "severity": "high",
+        "cvss": 8.6,
+        "paths": ["/.aws/credentials", "/.aws/config"],
+        "match": "aws_access_key_id",
+        "require_status": 200,
+        "vuln_type": "aws_credentials_exposed",
+        "remediation": "Deactivate and rotate the exposed access key now, move credentials out of the web root, and prefer instance roles / short-lived credentials over long-lived keys on disk."
+      },
+      {
+        "cve": "",
+        "cwe": "CWE-538",
+        "name": "Exposed Subversion working copy (.svn)",
+        "severity": "medium",
+        "cvss": 5.3,
+        "paths": ["/.svn/wc.db", "/.svn/entries"],
+        "match": "(SQLite format 3|svn:wc:|dir\\n)",
+        "require_status": 200,
+        "vuln_type": "svn_directory_exposed",
+        "remediation": "Block /.svn at the web server and deploy from a clean export. A reachable .svn working copy reconstructs source and history (and often secrets) — rotate anything found."
+      },
+      {
+        "cve": "",
+        "cwe": "CWE-200",
+        "name": "Apache .htpasswd file exposed",
+        "severity": "medium",
+        "cvss": 5.3,
+        "paths": ["/.htpasswd", "/.htpasswd.bak", "/admin/.htpasswd"],
+        "match": ":(\\$(apr1|2[aby]|1|5|6)\\$|\\{SHA\\}|[A-Za-z0-9./]{13}$)",
+        "require_status": 200,
+        "vuln_type": "htpasswd_exposed",
+        "remediation": "Block dotfiles at the web server. An exposed .htpasswd leaks usernames and password hashes for offline cracking — rotate the affected credentials and move the file outside the web root."
+      },
+      {
+        "cve": "",
+        "cwe": "CWE-200",
+        "name": "Exposed .DS_Store (directory listing disclosure)",
+        "severity": "low",
+        "cvss": 3.1,
+        "paths": ["/.DS_Store", "/css/.DS_Store", "/js/.DS_Store"],
+        "match": "Bud1",
+        "require_status": 200,
+        "vuln_type": "ds_store_exposed",
+        "remediation": "Remove .DS_Store files from deployments and block them at the web server; they enumerate otherwise-hidden filenames in the directory for an attacker to target."
       }
     ]
   }

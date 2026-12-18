@@ -1,5 +1,5 @@
 """
-modules/report_generator.py — RedScanner v0.9.0
+modules/report_generator.py — RedScanner v0.10.0
 Generates HTML, JSON, Markdown, SARIF, and CSV reports from scan results.
 v0.3: CVSS score column added to HTML vulnerability table.
 v0.4: SARIF 2.1.0 export (report.sarif) for CI/CD code-scanning integration.
@@ -38,7 +38,7 @@ from core.surface import aggregate_parameters, asset_to_dict
 
 log = logging.getLogger("redscanner.report")
 
-REDSCANNER_VERSION = "0.9.0"
+REDSCANNER_VERSION = "0.10.0"
 
 # SARIF severity levels (SARIF only defines error/warning/note/none) mapped
 # from RedScanner severities, plus the numeric security-severity CI tools rank on.
@@ -473,35 +473,31 @@ class ReportGenerator:
         if critical:
             posture = "Critical exposure"
             posture_blurb = (
-                f"Automated assessment identified {critical} critical and {high} high-severity "
-                f"issue(s) on {html.escape(results.target)}. Immediate remediation is recommended "
-                "before any production change window closes."
+                f"{critical} critical and {high} high-severity findings on "
+                f"{html.escape(results.target)}. Fix the criticals before the next deploy."
             )
         elif high:
             posture = "Elevated risk"
             posture_blurb = (
-                f"Assessment identified {high} high-severity finding(s) that can enable "
-                "privilege abuse, session compromise, or perimeter bypass. Prioritise fix "
-                "verification within the next change cycle."
+                f"{high} high-severity findings, enough for session compromise or a "
+                "perimeter bypass. Get fixes verified this cycle."
             )
         elif medium:
             posture = "Moderate risk"
             posture_blurb = (
-                f"{medium} medium-severity finding(s) were confirmed. Alone they may not yield "
-                "full compromise, but they chain with phishing, OAuth abuse, or lateral movement."
+                f"{medium} medium-severity findings. Not full compromise on their own, "
+                "but they chain with other weaknesses."
             )
         elif low or info:
             posture = "Limited findings"
             posture_blurb = (
-                "No critical or high issues were confirmed by automated evidence gates. "
-                "Residual low/info items remain for hardening and engagement context."
+                "No critical or high findings. Low and info items are left for hardening."
             )
         else:
             posture = "No automated findings"
             posture_blurb = (
-                "This run produced no evidence-gated findings. Absence of automated hits does "
-                "not equal a clean bill of health — authenticated and business-logic testing "
-                "remain out of band."
+                "Nothing from the automated pass. That is not a clean bill of health; "
+                "authenticated and business-logic testing are still manual."
             )
 
         # Severity filter chips + finding cards
@@ -521,7 +517,7 @@ class ReportGenerator:
             cve = html.escape(v.cve_id) if getattr(v, "cve_id", None) else "—"
             title = html.escape(str(v.vuln_type or "finding").replace("_", " "))
             desc = html.escape(v.description or "No description provided.")
-            rem = html.escape(v.remediation or "See engagement notes for remediation guidance.")
+            rem = html.escape(v.remediation or "See notes for remediation.")
             evidence = html.escape((v.evidence or v.raw_output or "")[:600] or "See tool output in report.json.")
             param = html.escape(str(v.parameter)) if v.parameter else "—"
             tool = html.escape(str(v.tool or "—"))
@@ -596,10 +592,16 @@ class ReportGenerator:
         ) or "<li>OWASP WSTG · PTES · MITRE ATT&amp;CK</li>"
 
         plan_title = html.escape(self.config.plan_title or "Web Application Security Assessment")
-        plan_desc = html.escape(
-            self.config.plan_description
-            or "Automated red-team oriented reconnaissance and vulnerability discovery."
-        )
+        # Cover subtitle is a short scope line. Never splash the tool's own release
+        # notes / changelog across a client cover: if the configured description looks
+        # like release notes (or is just too long), use a clean generated summary.
+        _raw_desc = (self.config.plan_description or "").strip()
+        if (not _raw_desc) or _raw_desc.startswith("RedScanner") or len(_raw_desc) > 180:
+            plan_desc = html.escape(
+                f"Automated reconnaissance and vulnerability assessment of {results.target}."
+            )
+        else:
+            plan_desc = html.escape(_raw_desc)
         modules = html.escape(", ".join(results.modules_run) or "—")
         target_esc = html.escape(results.target)
         scan_id = html.escape(results.scan_id)
@@ -621,7 +623,7 @@ class ReportGenerator:
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Confidential — Red Team Assessment · {target_esc}</title>
+<title>Confidential · Red Team Assessment · {target_esc}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
 <style>
@@ -782,7 +784,7 @@ td {{ padding: 8px 10px; border-bottom: 1px solid #2a241f; vertical-align: top; 
 </style>
 </head>
 <body>
-<div class="banner">Confidential — Client Deliverable · Red Team Assessment</div>
+<div class="banner">Confidential · Client deliverable</div>
 <nav class="nav">
   <a href="#executive">Executive summary</a>
   <a href="#findings">Findings</a>
@@ -791,7 +793,7 @@ td {{ padding: 8px 10px; border-bottom: 1px solid #2a241f; vertical-align: top; 
 </nav>
 <div class="wrap">
   <header class="cover">
-    <p class="eyebrow">RedScanner · Offensive Security Engagement</p>
+    <p class="eyebrow">RedScanner · Security assessment</p>
     <h1>{plan_title}</h1>
     <p class="sub">{plan_desc}</p>
     <dl class="meta-grid">
@@ -825,8 +827,8 @@ td {{ padding: 8px 10px; border-bottom: 1px solid #2a241f; vertical-align: top; 
       <div class="panel">
         <div class="posture-label">Engagement notes</div>
         <ul style="margin:8px 0 0;padding-left:18px;color:var(--muted);font-size:13px">
-          <li>Findings are evidence-gated (confirmed response signatures / headers). Unverified tool noise is excluded.</li>
-          <li>Verification status defaults to <em>unverified</em> until triage.py / analyst review.</li>
+          <li>Findings are evidence-gated: a confirmed response signature or header. Raw tool noise is dropped.</li>
+          <li>Everything is <em>unverified</em> until an analyst checks it.</li>
           <li>Machine-readable exports: <code>report.json</code>, <code>report.sarif</code>, <code>report.csv</code>.</li>
           <li>Modules run: {modules}</li>
         </ul>
@@ -867,8 +869,8 @@ td {{ padding: 8px 10px; border-bottom: 1px solid #2a241f; vertical-align: top; 
         <p style="color:var(--muted);font-size:13px;margin:0">
           Crawled: <strong style="color:var(--text)">{len(results.urls_crawled)}</strong> ·
           Historical (wayback/gau): <strong style="color:var(--text)">{len(results.urls_historical)}</strong> ·
-          Scanner surface: <strong style="color:var(--text)">{len(results.urls_scan_surface)}</strong>
-          — full lists in <code>surface.json</code> / <code>report.json</code>.
+          Scanner surface: <strong style="color:var(--text)">{len(results.urls_scan_surface)}</strong>.
+          Full lists in <code>surface.json</code> / <code>report.json</code>.
         </p>
       </div>
     </details>
@@ -877,9 +879,9 @@ td {{ padding: 8px 10px; border-bottom: 1px solid #2a241f; vertical-align: top; 
   <section id="methodology" class="appendix">
     <h2>4. Methodology &amp; scope</h2>
     <div class="panel">
-      <p style="margin-top:0">This assessment follows the engagement plan frameworks below. Automated modules map to OWASP WSTG categories (recon, configuration, authentication/session, client-side, authorization, known CVEs). Destructive exploitation and authenticated business-logic abuse are out of scope for the automated pass and remain manual.</p>
+      <p style="margin-top:0">Automated modules map to OWASP WSTG categories: recon, config, auth and session, client-side, authorization, known CVEs. Destructive exploitation and business-logic testing stay manual and are not part of this pass.</p>
       <ul>{frameworks}</ul>
-      <p>Classification: <strong style="color:var(--text)">CONFIDENTIAL</strong>. Redistribute only to authorised client stakeholders. Evidence in this report must be re-validated before public disclosure or ticket closure.</p>
+      <p>Classification: <strong style="color:var(--text)">CONFIDENTIAL</strong>. Share only with authorised stakeholders. Re-validate evidence before closing a ticket or disclosing.</p>
     </div>
   </section>
 
